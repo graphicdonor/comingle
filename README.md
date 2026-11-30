@@ -17,7 +17,7 @@ see `src/lib/features.ts`.
 
 | Path | What it is |
 |---|---|
-| `src/app/(marketing)` | Landing page (`/`), with the scrolling "one day under the Bodhi tree" journey |
+| `src/app/(marketing)` | Landing page (`/`): a scroll-driven time-lapse film of one day under the Bodhi tree |
 | `src/app/(main)` | The web app: Today (`/app`), Prayers (`/practice`), Meditate, Learn, Settings (`/preferences`), legal pages |
 | `src/app/cms` | The CMS: content, review workflow, access, users, subscribers, audit log |
 | `src/app/api` | Route handlers (content for the app, CMS, email sign-up, usage count, older community APIs) |

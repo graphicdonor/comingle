@@ -226,28 +226,29 @@ search and logic are shared. App-only pieces live in `native/src/lib` and
 
 ### Landing page journey
 
-`/` opens with a sticky full-screen scene of a day under the Bodhi tree,
+`/` opens with a sticky full-screen film of a day under the Bodhi tree,
 dawn to night over five chapters (`src/components/landing/journey`).
-Scrolling drives one progress value; each chapter is a camera stop and a
-time of day. The cream page slides up over the scene at the end. Optional
-sound (`sound.ts`): wind, a bell per chapter, crickets from dusk. Counts in
-the copy (prayers, stories, practice minutes) come from the content, so they
-stay true.
+Scrolling drives one progress value; each chapter is a time of day. The cream
+page slides up over the scene at the end. Optional sound (`sound.ts`): wind,
+a bell per chapter, crickets from dusk. Counts in the copy (prayers, stories,
+practice minutes) come from the content, so they stay true.
 
-- **3D valley** (`valley3d.ts`, three.js), used wherever WebGL works: a
-  low-poly valley built entirely in code (no models or textures): the Bodhi
-  tree with its shrine and lamps on the central hill, a stupa with prayer
-  flags, a lotus pond and stairway, trees, misty mountains, a shader sky with
-  the sun's disc and halo, clouds, birds, stars, moon and fireflies. Camera
-  stops and lighting are keyframed per chapter (`CAM`, `LIGHT`), easing to
-  rest at each. Desktop words sit on the left and phone words at the bottom,
-  so the camera's view offset puts the subject to the right or higher up.
-  Static parts are merged and repeated parts instanced, so a frame is about
-  40 draw calls (it held 60 fps while scrolling). three.js (~145 KB gzipped)
-  loads only on this page, after WebGL is confirmed; the scene renders only
-  while on screen; reduced motion rests the camera at each chapter.
-- **Painted fallback** (`scene.ts` and the layered paintings in
-  `public/landing/journey/`) where WebGL is unavailable.
+- **The film** (`public/landing/day/day.mp4`): one photoreal 8-second
+  time-lapse from a fixed camera (made with Google Veo), scrubbed by the
+  scroll. `CHAPTER_FRAMES` in `journey.tsx` is the frame each chapter rests
+  on; between them the scroll picks the frame, eased so fast flicks glide.
+  Encoded without audio, a keyframe every 6 frames and no B-frames, so seeks
+  are quick (about 55 frames a second while scrolling). It is downloaded
+  whole (~3.4 MB) and played from memory; iOS needs one muted play before it
+  will seek. A slow zoom-out across the day adds depth.
+- **Stills** (`public/landing/day/chapter-1…5.webp`, frames from the film)
+  crossfade underneath. They show at once while the film downloads, and are
+  all there is for reduced motion or data saver.
+- **Remaking it:** the Gemini prompt is in `landing-video-prompts.txt` (kept
+  outside the repo). The source carried a visible Gemini sparkle at the
+  bottom right; it was covered with a soft-edged patch of the grass beside it
+  (ffmpeg `crop` + `overlay`), then encoded with `-g 6 -bf 0 -an -movflags
+  +faststart`. Re-take the stills at the frames in `CHAPTER_FRAMES`.
 
 ## Conventions & patterns
 
