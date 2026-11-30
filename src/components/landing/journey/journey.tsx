@@ -9,8 +9,9 @@ import { useJourneySound } from "./sound";
 // The chapter text (real, indexable HTML) changes in place, and at the end the
 // rest of the page slides up over the scene.
 //
-// The film (public/landing/day/day.mp4, ~3 MB, a keyframe every 6 frames so
-// seeking is quick) is downloaded whole and played from memory. Until it
+// The film (public/landing/day/day-1080.mp4 for large screens, ~6 MB, and
+// day-720.mp4 for phones and small windows, ~3.5 MB; a keyframe every 6
+// frames so seeking is quick) is downloaded whole and played from memory. Until it
 // arrives, and for reduced motion or data saver, five stills taken from it
 // crossfade instead.
 
@@ -90,7 +91,9 @@ function Film({ q }: { q: MotionValue<number> }) {
     };
     el.addEventListener("seeked", onSeeked);
 
-    fetch(`${SRC}day.mp4`, { signal: abort.signal })
+    // The sharper film only where it shows: a wide window on a large screen.
+    const big = window.innerWidth >= 768 && window.innerWidth * window.devicePixelRatio >= 1280;
+    fetch(`${SRC}${big ? "day-1080" : "day-720"}.mp4`, { signal: abort.signal })
       .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
       .then((blob) => {
         url = URL.createObjectURL(blob);

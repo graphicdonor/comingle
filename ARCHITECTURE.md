@@ -233,13 +233,15 @@ page slides up over the scene at the end. Optional sound (`sound.ts`): wind,
 a bell per chapter, crickets from dusk. Counts in the copy (prayers, stories,
 practice minutes) come from the content, so they stay true.
 
-- **The film** (`public/landing/day/day.mp4`): one photoreal 8-second
+- **The film** (`public/landing/day/day-1080.mp4` on large screens,
+  `day-720.mp4` on phones and small windows): one photoreal 8-second
   time-lapse from a fixed camera (made with Google Veo), scrubbed by the
   scroll. `CHAPTER_FRAMES` in `journey.tsx` is the frame each chapter rests
   on; between them the scroll picks the frame, eased so fast flicks glide.
   Encoded without audio, a keyframe every 6 frames and no B-frames, so seeks
   are quick (about 55 frames a second while scrolling). It is downloaded
-  whole (~3.4 MB) and played from memory; iOS needs one muted play before it
+  whole (~6 MB at 1080p, ~3.5 MB at 720p, both from Gemini's 1080p
+  upscale) and played from memory; iOS needs one muted play before it
   will seek. A slow zoom-out across the day adds depth.
 - **Stills** (`public/landing/day/chapter-1…5.webp`, frames from the film)
   crossfade underneath. They show at once while the film downloads, and are
@@ -247,12 +249,15 @@ practice minutes) come from the content, so they stay true.
 - **Remaking it:** the Gemini prompt is in `landing-video-prompts.txt` (kept
   outside the repo). The source carried a visible Gemini sparkle at the
   bottom right; it was covered with a soft-edged patch of the grass beside it
-  (ffmpeg `crop` + `overlay`), then encoded with `-g 6 -bf 0 -an -movflags
-  +faststart`. Re-take the stills at the frames in `CHAPTER_FRAMES`.
+  (ffmpeg `crop=114:117:1566:840` overlaid at `1683:840` on the 1080p
+  source), then encoded with `-tune film -g 6 -bf 0 -an -movflags
+  +faststart` (CRF 29 at 1080p, 28 at 720p). Re-take the stills at the
+  frames in `CHAPTER_FRAMES`.
 
 **Below the film** the cream page slides up with: a showcase stage
-(`showcase.tsx`: three phones under the dusk still, the side ones turning
-toward the reader on scroll, with floating notes); the feature cards; the
+(`showcase.tsx`: three phones under the dusk still; as it comes into view
+the side ones turn toward the reader once and then hold still, since
+animating 3D tilts on every scroll frame made the screenshots shimmer); the feature cards; the
 prayer you can try; the prayer library; a meditation card with the running
 timer; a night-sky Stories section (`story-gallery.tsx`: the Jātaka paintings
 drifting in two rows, plus a Dhammapada verse); the guides; private &
