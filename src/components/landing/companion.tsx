@@ -1,42 +1,8 @@
 "use client";
-import Image from "next/image";
-import { SPLASH_LAYERS } from "@/lib/splash";
 import { getPrayer } from "@/lib/practice/prayers";
 import { readingPrefs } from "@/lib/practice/preferences";
 import { PrayerText } from "@/components/practice/prayer-text";
 import { ReadingControls } from "@/components/practice/reading-controls";
-
-/**
- * The splash artwork as a hero card: the same layers, with the sun rising and
- * rays turning (the "sp-*" animations in globals.css, minus the splash's
- * hold-until-loaded gating).
- */
-export function HeroArt({ className = "" }: { className?: string }) {
-  return (
-    <div className={`relative aspect-[2/3] overflow-hidden rounded-[2rem] shadow-[0_30px_80px_-30px_rgba(109,37,44,0.55)] ring-1 ring-black/5 ${className}`}>
-      {SPLASH_LAYERS.map((layer, i) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          key={layer.src}
-          src={layer.src}
-          alt={i === SPLASH_LAYERS.length - 1 ? "A practitioner meditating on a hilltop, facing the rising sun" : ""}
-          aria-hidden={i === SPLASH_LAYERS.length - 1 ? undefined : true}
-          className={`absolute inset-0 h-full w-full ${layer.className}`}
-          fetchPriority={i === 0 || i === SPLASH_LAYERS.length - 1 ? "high" : "auto"}
-        />
-      ))}
-    </div>
-  );
-}
-
-/** A real app screenshot in a simple phone frame. */
-export function PhoneShot({ src, alt, priority = false, className = "" }: { src: string; alt: string; priority?: boolean; className?: string }) {
-  return (
-    <div className={`relative mx-auto w-full max-w-[250px] rounded-[2.2rem] bg-[#2A1A1C] p-[9px] shadow-[0_24px_60px_-24px_rgba(42,26,28,0.6)] ${className}`}>
-      <Image src={src} alt={alt} width={540} height={960} priority={priority} className="w-full h-auto rounded-[1.65rem]" />
-    </div>
-  );
-}
 
 const DEMO = getPrayer("tisarana");
 

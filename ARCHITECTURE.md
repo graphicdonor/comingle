@@ -250,6 +250,20 @@ practice minutes) come from the content, so they stay true.
   (ffmpeg `crop` + `overlay`), then encoded with `-g 6 -bf 0 -an -movflags
   +faststart`. Re-take the stills at the frames in `CHAPTER_FRAMES`.
 
+**Below the film** the cream page slides up with: a showcase stage
+(`showcase.tsx`: three phones under the dusk still, the side ones turning
+toward the reader on scroll, with floating notes); the feature cards; the
+prayer you can try; the prayer library; a meditation card with the running
+timer; a night-sky Stories section (`story-gallery.tsx`: the Jātaka paintings
+drifting in two rows, plus a Dhammapada verse); the guides; private &
+offline; and the closing call to action over the sunrise still.
+
+The phones are `device.tsx`: a realistic Android frame (metal edge, side
+keys, punch-hole camera, status bar, gesture bar, glass reflection) drawn in
+CSS around a real screenshot from `public/landing/screens/`. Retake those
+after app changes with `scripts/capture-landing-screens.mjs` (instructions
+at its top); the status bar colour per screen is in `device.tsx`.
+
 ## Conventions & patterns
 
 These are the load-bearing decisions that repeat across every feature. Read

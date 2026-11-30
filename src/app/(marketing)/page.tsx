@@ -7,7 +7,6 @@ import {
   CloudDownload,
   Flower2,
   GraduationCap,
-  HeartHandshake,
   Lock,
   Mic,
   BellRing,
@@ -27,12 +26,11 @@ import {
   GooglePlayBadge,
   InstallWebAppButton,
 } from "@/components/landing/get-the-app";
-import {
-  HeroArt,
-  PhoneShot,
-  PrayerDemo,
-  SectionHeading,
-} from "@/components/landing/companion";
+import { PrayerDemo, SectionHeading } from "@/components/landing/companion";
+import { Device } from "@/components/landing/device";
+import { Showcase } from "@/components/landing/showcase";
+import { StoryGallery } from "@/components/landing/story-gallery";
+import { getVerse, VERSE_COUNT } from "@/lib/learn/dhammapada";
 import {
   PostureFigure,
   type FigureId,
@@ -211,6 +209,9 @@ const FAQ: { q: string; a: string }[] = [
     a: "No. WePray supports your own practice and learning; it doesn't replace a teacher, monastery or community, and meditation here is a contemplative practice, not a medical or therapeutic treatment.",
   },
 ];
+
+/** The verse quoted in the Stories section: hatred ceases by love. */
+const DHP_QUOTE = getVerse(5);
 
 function Cta({ tone = "dark" }: { tone?: "dark" | "light" }) {
   return (
@@ -520,6 +521,9 @@ export default function LandingPage() {
                   center
                 />
               </Reveal>
+              <Reveal className="mt-12 md:mt-16">
+                <Showcase />
+              </Reveal>
               <div className="mt-14 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {FEATURES.map((f, i) => (
                   <Reveal key={f.title} delay={(i % 3) * 0.08}>
@@ -535,46 +539,6 @@ export default function LandingPage() {
                   </Reveal>
                 ))}
               </div>
-              <Reveal className="mt-16">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8 items-start">
-                  <figure>
-                    <PhoneShot
-                      src="/landing/screen-today.webp"
-                      alt="WePray Today screen with the evening practice and the daily verse"
-                    />
-                    <figcaption className="mt-3 text-center text-sm text-[#6E6560]">
-                      Your practice for today
-                    </figcaption>
-                  </figure>
-                  <figure className="md:mt-10">
-                    <PhoneShot
-                      src="/landing/screen-session.webp"
-                      alt="A guided session showing Buddha Vandanā with its translation"
-                    />
-                    <figcaption className="mt-3 text-center text-sm text-[#6E6560]">
-                      One prayer at a time
-                    </figcaption>
-                  </figure>
-                  <figure>
-                    <PhoneShot
-                      src="/landing/screen-meditate.webp"
-                      alt="The meditation timer counting down with a progress ring"
-                    />
-                    <figcaption className="mt-3 text-center text-sm text-[#6E6560]">
-                      A quiet meditation timer
-                    </figcaption>
-                  </figure>
-                  <figure className="md:mt-10">
-                    <PhoneShot
-                      src="/landing/screen-prayer-hi.webp"
-                      alt="The Triple Gem recollection in Pali with Hindi meaning"
-                    />
-                    <figcaption className="mt-3 text-center text-sm text-[#6E6560]">
-                      Fully in Hindi, too
-                    </figcaption>
-                  </figure>
-                </div>
-              </Reveal>
             </div>
           </section>
 
@@ -671,37 +635,133 @@ export default function LandingPage() {
                 ))}
               </ul>
 
-              <div className="mt-16 rounded-3xl bg-[#FFFCF6] border border-[#E7DCC8] p-6 md:p-8">
-                <h3 className="text-2xl font-bold tracking-tight">
-                  Buddhist meditation for beginners
-                </h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-[#5B5350] max-w-2xl">
-                  Short, guided practices with written steps in Hindi and
-                  English and a quiet timer with a soft bell, from 3 to 20
-                  minutes.
-                </p>
-                <ul className="mt-5 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-3">
-                  {MEDITATIONS.map((m) => (
-                    <li key={m.id} className="text-[15px]">
-                      <span className="font-semibold text-[#2A1A1C]">
-                        {m.title.en}
-                      </span>
-                      {m.pali && (
-                        <span className="text-[#6E6560]"> ({m.pali})</span>
-                      )}
-                      <span className="block text-sm text-[#5B5350]">
-                        {m.summary.en}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <Link
-                  href="/meditate"
-                  className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#6D252C]/25 bg-white px-5 py-3 text-sm font-bold text-[#6D252C] hover:border-[#6D252C]"
-                >
-                  Start a meditation <ArrowRight className="h-4 w-4" />
-                </Link>
+              <div className="relative mt-16 overflow-hidden rounded-[2rem] bg-[#2A1219] text-[#F7F2E8] md:rounded-[2.5rem]">
+                <Image
+                  src="/landing/day/chapter-1.webp"
+                  alt=""
+                  fill
+                  sizes="(min-width: 1152px) 1152px, 100vw"
+                  className="object-cover opacity-60"
+                />
+                <div
+                  aria-hidden
+                  className="absolute inset-0 bg-[linear-gradient(100deg,rgba(42,18,25,0.96)_0%,rgba(42,18,25,0.86)_45%,rgba(42,18,25,0.35)_100%)]"
+                />
+                <div className="relative grid items-start gap-8 p-6 pb-0 sm:p-8 sm:pb-0 md:grid-cols-[1fr_300px] md:gap-12 md:p-12 md:pb-0">
+                  <div className="md:pb-12">
+                    <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#E9BE73]">
+                      Meditate
+                    </p>
+                    <h3 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+                      Buddhist meditation for beginners
+                    </h3>
+                    <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-[#F7F2E8]/80">
+                      Short, guided practices with written steps in Hindi and
+                      English, from 3 to 20 minutes. Close your eyes: a soft
+                      bell begins and ends the sit, a quiet breath sound keeps
+                      the rhythm and a light chime marks each minute.
+                    </p>
+                    <ul className="mt-6 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                      {MEDITATIONS.map((m) => (
+                        <li key={m.id} className="text-[15px]">
+                          <span className="font-semibold">{m.title.en}</span>
+                          {m.pali && (
+                            <span className="text-[#E9BE73]/90"> · {m.pali}</span>
+                          )}
+                          <span className="block text-sm text-[#F7F2E8]/65">
+                            {m.summary.en}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <Link
+                      href="/meditate"
+                      className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#F7F2E8] px-5 py-3 text-sm font-bold text-[#6D252C] hover:bg-white"
+                    >
+                      Start a meditation <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </div>
+                  <Reveal className="mx-auto -mb-28 w-[230px] sm:w-[260px] md:mt-2 md:w-[290px]">
+                    <Device
+                      screen="timer"
+                      alt="The meditation timer counting down a loving-kindness sit"
+                      sizes="290px"
+                    />
+                  </Reveal>
+                </div>
               </div>
+            </div>
+          </section>
+
+          {/* Stories */}
+          <section
+            id="stories"
+            aria-labelledby="stories-title"
+            className="relative scroll-mt-20 overflow-hidden bg-[#0E1426] py-20 md:py-28"
+          >
+            <Image
+              src="/landing/day/chapter-5.webp"
+              alt=""
+              fill
+              sizes="100vw"
+              className="object-cover object-top opacity-50"
+            />
+            <div
+              aria-hidden
+              className="absolute inset-0 bg-[linear-gradient(180deg,rgba(14,20,38,0.55)_0%,rgba(14,20,38,0.88)_45%,#0E1426_75%)]"
+            />
+            <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 md:grid-cols-[1fr_300px]">
+              <Reveal>
+                <SectionHeading
+                  id="stories-title"
+                  eyebrow="Stories & the Dhammapada"
+                  title="Wisdom told as stories"
+                  intro={`${STORIES.length} Jātaka tales of the Buddha's past lives, each painted, narrated and told simply with its lesson. And all ${VERSE_COUNT} verses of the Dhammapada in Pali, with English, Hindi and a short explanation.`}
+                  light
+                />
+                {DHP_QUOTE && (
+                  <figure className="mt-8 max-w-xl rounded-3xl border border-white/10 bg-white/[0.06] p-6 backdrop-blur-sm">
+                    <p lang="pi" className="font-pali text-lg italic leading-relaxed text-[#E9BE73]">
+                      {DHP_QUOTE.pi.join(" ")}
+                    </p>
+                    <blockquote className="mt-3 text-[17px] leading-relaxed text-[#F7F2E8]">
+                      “{DHP_QUOTE.en}”
+                    </blockquote>
+                    {DHP_QUOTE.hi && (
+                      <p lang="hi" className="mt-2 text-[15px] leading-relaxed text-[#F7F2E8]/70">
+                        {DHP_QUOTE.hi}
+                      </p>
+                    )}
+                    <figcaption className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-[#F7F2E8]/55">
+                      Dhammapada, verse {DHP_QUOTE.n}
+                    </figcaption>
+                  </figure>
+                )}
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <Link
+                    href="/learn/jataka"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#F7F2E8] px-5 py-3 text-sm font-bold text-[#6D252C] hover:bg-white"
+                  >
+                    Read the Jātaka tales <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link
+                    href="/learn/dhammapada"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#F7F2E8]/30 px-5 py-3 text-sm font-bold text-[#F7F2E8] hover:border-[#F7F2E8]"
+                  >
+                    Open the Dhammapada <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </Reveal>
+              <Reveal delay={0.1} className="mx-auto w-[240px] rotate-[4deg] sm:w-[270px] md:w-[300px]">
+                <Device
+                  screen="jataka"
+                  alt="The Hare in the Moon, a Jātaka tale with its painting and narration"
+                  sizes="300px"
+                />
+              </Reveal>
+            </div>
+            <div className="relative mt-16 md:mt-20">
+              <StoryGallery />
             </div>
           </section>
 
@@ -756,9 +816,20 @@ export default function LandingPage() {
           <section
             id="private"
             aria-labelledby="private-title"
-            className="scroll-mt-20 bg-[#3A1418] py-20 md:py-28"
+            className="relative scroll-mt-20 overflow-hidden bg-[#3A1418] py-20 md:py-28"
           >
-            <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div
+              aria-hidden
+              className="absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-[radial-gradient(closest-side,rgba(233,190,115,0.22),transparent)]"
+            />
+            <Image
+              src="/splash/lotus/wheel.webp"
+              alt=""
+              width={380}
+              height={373}
+              className="pointer-events-none absolute -bottom-24 -left-20 w-[340px] opacity-[0.07] motion-safe:animate-[spin_120s_linear_infinite]"
+            />
+            <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
               <Reveal>
                 <SectionHeading
                   id="private-title"
@@ -809,9 +880,12 @@ export default function LandingPage() {
           <section aria-labelledby="respect-title" className="py-20 md:py-28">
             <div className="mx-auto max-w-3xl px-4 sm:px-6 text-center">
               <Reveal>
-                <HeartHandshake
-                  className="mx-auto h-8 w-8 text-[#6D252C]"
-                  strokeWidth={1.6}
+                <Image
+                  src="/splash/lotus/wheel.webp"
+                  alt=""
+                  width={152}
+                  height={149}
+                  className="mx-auto w-16 drop-shadow-[0_6px_18px_rgba(185,130,40,0.35)] motion-safe:animate-[spin_60s_linear_infinite]"
                 />
                 <h2
                   id="respect-title"
@@ -870,7 +944,18 @@ export default function LandingPage() {
 
           {/* Final call to action */}
           <section className="relative overflow-hidden bg-[#6D252C]">
-            <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 md:py-20 grid md:grid-cols-[1fr_auto] gap-10 items-center">
+            <Image
+              src="/landing/day/chapter-2.webp"
+              alt=""
+              fill
+              sizes="100vw"
+              className="object-cover object-[60%_50%]"
+            />
+            <div
+              aria-hidden
+              className="absolute inset-0 bg-[linear-gradient(90deg,rgba(80,24,32,0.97)_0%,rgba(80,24,32,0.9)_50%,rgba(80,24,32,0.45)_100%)]"
+            />
+            <div className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-16 md:pt-20 grid md:grid-cols-[1fr_auto] gap-10 items-start">
               <div>
                 <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#F7F2E8]">
                   Begin your practice today
@@ -882,7 +967,7 @@ export default function LandingPage() {
                 <div className="mt-7">
                   <Cta tone="light" />
                 </div>
-                <div className="mt-10 max-w-lg border-t border-[#F7F2E8]/15 pt-6">
+                <div className="mt-10 mb-16 md:mb-20 max-w-lg border-t border-[#F7F2E8]/15 pt-6">
                   <p className="font-bold text-[#F7F2E8]">Get updates by email</p>
                   <p className="mt-1 mb-3 text-sm text-[#F7F2E8]/75">
                     Now and then: new prayers, stories and app updates. No spam.
@@ -890,9 +975,13 @@ export default function LandingPage() {
                   <SubscribeForm source="landing" dark />
                 </div>
               </div>
-              <div className="hidden md:block w-56">
-                <HeroArt className="rounded-[1.5rem]" />
-              </div>
+              <Reveal className="hidden md:block w-[270px] -mb-24 rotate-[-5deg]">
+                <Device
+                  screen="prayer-hi"
+                  alt="Tisaraṇa, the Three Refuges, with the app fully in Hindi"
+                  sizes="270px"
+                />
+              </Reveal>
             </div>
           </section>
         </div>

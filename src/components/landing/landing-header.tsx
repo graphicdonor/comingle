@@ -20,6 +20,7 @@ const overJourney = () => (document.getElementById("page")?.getBoundingClientRec
 const NAV = [
   ["#inside", "What's inside"],
   ["#library", "Prayers"],
+  ["#stories", "Stories"],
   ["#learn", "Learn"],
   ["#private", "Private & offline"],
   ["#faq", "FAQ"],

@@ -98,6 +98,7 @@ approves it in the CMS.
 | `scripts/generate-dhammapada-notes.ts` | Drafts Hindi translations, explanations and reflections for the Dhammapada |
 | `scripts/make-meditation-sounds.ts` | Writes the meditation bell, chime and breath sounds for the Android app |
 | `scripts/process-lotus-splash.mjs` | Prepares the lotus splash art (removes the magenta background) |
+| `scripts/capture-landing-screens.mjs` | Retakes the app screenshots shown in the landing page phones |
 | `scripts/make-icons.mjs` | Makes every app icon from `scripts/data/logo/wepray-icon-source.png` |
 | `scripts/process-illustrations.mjs`, `scripts/process-splash.mjs` | Older image pipelines (posture illustrations, sunrise art) |
 
