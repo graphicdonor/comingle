@@ -203,11 +203,105 @@ const Scene = memo(function Scene({ q, d, still }: PartProps) {
         ))}
       </Follow>
       <Fireflies q={q} />
-      {/* Shade so the words stay readable over the painting. */}
-      <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(14,10,24,0.82)_0%,rgba(14,10,24,0.45)_34%,transparent_58%)] md:bg-[radial-gradient(ellipse_62%_58%_at_22%_56%,rgba(14,10,24,0.6)_0%,rgba(14,10,24,0.3)_50%,transparent_100%)]" />
+      <Shade />
     </div>
   );
 });
+
+/** Shade so the words stay readable over the scenery. */
+function Shade({ strong = false }: { strong?: boolean }) {
+  return (
+    <div
+      aria-hidden
+      className={`pointer-events-none absolute inset-0 ${
+        strong
+          ? "bg-[linear-gradient(0deg,rgba(14,10,24,0.9)_0%,rgba(14,10,24,0.72)_42%,rgba(14,10,24,0.3)_66%,transparent_80%)] md:bg-[radial-gradient(ellipse_60%_62%_at_22%_56%,rgba(14,10,24,0.66)_0%,rgba(14,10,24,0.34)_52%,transparent_100%)]"
+          : "bg-[linear-gradient(0deg,rgba(14,10,24,0.82)_0%,rgba(14,10,24,0.45)_34%,transparent_58%)] md:bg-[radial-gradient(ellipse_62%_58%_at_22%_56%,rgba(14,10,24,0.6)_0%,rgba(14,10,24,0.3)_50%,transparent_100%)]"
+      }`}
+    />
+  );
+}
+
+type ValleyApi = import("./valley3d").Valley;
+
+/**
+ * The 3D valley (valley3d.ts), loaded only on this page and only where
+ * WebGL works. Scroll progress drives it; it renders only while on screen.
+ */
+function Valley({ q, still, onReady }: { q: MotionValue<number>; still: boolean; onReady: () => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const api = useRef<ValleyApi | null>(null);
+  const ready = useRef(onReady);
+  useEffect(() => {
+    ready.current = onReady;
+  });
+
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el) return;
+    let cancelled = false;
+    const cleanups: (() => void)[] = [];
+    void import("./valley3d").then(({ createValley }) => {
+      if (cancelled) return;
+      let v: ValleyApi;
+      try {
+        v = createValley(el, () => ready.current());
+      } catch {
+        ready.current();
+        return;
+      }
+      api.current = v;
+      const box = el.getBoundingClientRect();
+      v.resize(box.width, box.height);
+      v.setProgress(q.get());
+      cleanups.push(q.on("change", (p) => v.setProgress(p)));
+      let last = { w: box.width, h: box.height };
+      const ro = new ResizeObserver(([e]) => {
+        const { width, height } = e.contentRect;
+        // Ignore the small height changes from mobile browser bars.
+        if (width === last.w && Math.abs(height - last.h) < 80) return;
+        last = { w: width, h: height };
+        v.resize(width, height);
+      });
+      ro.observe(el);
+      cleanups.push(() => ro.disconnect());
+      // Animate only while the scene is on screen.
+      const io = new IntersectionObserver(([e]) => (e.isIntersecting && !document.hidden ? v.start() : v.stop()));
+      io.observe(el);
+      cleanups.push(() => io.disconnect());
+      const onVisibility = () => (document.hidden ? v.stop() : el.getBoundingClientRect().bottom > 0 && v.start());
+      document.addEventListener("visibilitychange", onVisibility);
+      cleanups.push(() => document.removeEventListener("visibilitychange", onVisibility));
+      // A gentle look around with the mouse (not on touch screens).
+      if (window.matchMedia("(pointer: fine)").matches) {
+        const onMove = (e: PointerEvent) => v.setPointer((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
+        window.addEventListener("pointermove", onMove, { passive: true });
+        cleanups.push(() => window.removeEventListener("pointermove", onMove));
+      }
+      cleanups.push(() => v.dispose());
+    });
+    return () => {
+      cancelled = true;
+      cleanups.forEach((c) => c());
+      api.current = null;
+    };
+  }, [q]);
+
+  useEffect(() => {
+    api.current?.setStill(still);
+  }, [still]);
+
+  return <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />;
+}
+
+function webglWorks() {
+  try {
+    const c = document.createElement("canvas");
+    return Boolean(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
 
 export interface Chapter {
   id: string;
@@ -246,7 +340,10 @@ export function Journey({ chapters }: { chapters: Chapter[] }) {
   const [active, setActive] = useState(0);
   const [loaded, setLoaded] = useState(0);
   const total = LAYERS.length;
-  const ready = loaded >= total;
+  // The 3D valley where WebGL works, the painted scene otherwise.
+  const [mode, setMode] = useState<"detect" | "3d" | "paint">("detect");
+  const [ready3d, setReady3d] = useState(false);
+  const ready = mode === "3d" ? ready3d : mode === "paint" && loaded >= total;
   const sound = useJourneySound(active);
 
   // The section is one screen per chapter plus one more, over which the
@@ -267,8 +364,21 @@ export function Journey({ chapters }: { chapters: Chapter[] }) {
     return () => ro.disconnect();
   }, []);
 
-  // Load the scenery before lifting the curtain (never wait more than 6 s).
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- needs the browser
+    setMode(webglWorks() ? "3d" : "paint");
+  }, []);
+
+  // Never keep the curtain down more than 8 s.
+  useEffect(() => {
+    if (mode !== "3d") return;
+    const t = setTimeout(() => setReady3d(true), 8000);
+    return () => clearTimeout(t);
+  }, [mode]);
+
+  // Load the painted scenery before lifting the curtain (never wait more than 6 s).
+  useEffect(() => {
+    if (mode !== "paint") return;
     let done = false;
     LAYERS.forEach((l) => {
       const img = new Image();
@@ -280,7 +390,7 @@ export function Journey({ chapters }: { chapters: Chapter[] }) {
       done = true;
       clearTimeout(t);
     };
-  }, [total]);
+  }, [total, mode]);
 
   const goTo = (i: number) => {
     const el = container.current;
@@ -292,7 +402,13 @@ export function Journey({ chapters }: { chapters: Chapter[] }) {
   return (
     <section ref={container} id="journey" aria-label="One day of practice" className="relative bg-[#141A33]" style={{ height: `${(N + 1) * 100}svh` }}>
       <div ref={stage} className={`sticky top-0 h-svh overflow-hidden ${ready ? "j-ready" : ""}`}>
-        {dims && <Scene q={q} d={dims} still={reduce} />}
+        {mode === "3d" && (
+          <>
+            <Valley q={q} still={reduce} onReady={() => setReady3d(true)} />
+            <Shade strong />
+          </>
+        )}
+        {mode === "paint" && dims && <Scene q={q} d={dims} still={reduce} />}
 
         {chapters.map((c, i) => (
           <ChapterText key={c.id} chapter={c} i={i} q={q} still={reduce} />
@@ -343,7 +459,7 @@ export function Journey({ chapters }: { chapters: Chapter[] }) {
           <path d="M26 54 Q60 48 94 54" stroke="#87977A" strokeWidth="2" strokeLinecap="round" />
         </svg>
         <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.3em] text-[#F7F2E8]/70">
-          Arriving <span className="ml-2 tabular-nums text-[#F7F2E8]/50">{Math.round((loaded / total) * 100)}%</span>
+          Arriving <span className="ml-2 tabular-nums text-[#F7F2E8]/50">{mode === "3d" ? (ready3d ? 100 : 60) : Math.round((loaded / total) * 100)}%</span>
         </p>
       </div>
     </section>

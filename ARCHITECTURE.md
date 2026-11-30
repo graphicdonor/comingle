@@ -1,20 +1,25 @@
 # Architecture
 
-A Next.js 16 + Supabase social/community platform: users join topic-based
-communities, post into them, build a profile, optionally create a
-matrimonial (matchmaking) profile or a business/job/event/housing/education
-directory listing, and are protected by a pre-publish AI content moderation layer
-(backed up by viewer-initiated reports) reviewed through an internal admin
-console. The same backend also serves a separate native (React Native/Expo)
-mobile app, which calls this app's Route Handlers with a Bearer token and
-receives push notifications. This doc is the map of how all of that actually fits together —
-conventions, data model, feature-by-feature logic, and the
-gaps/inconsistencies worth knowing about before touching a given area.
+WePray is a Buddhist practice companion in Hindi and English, on the web
+(www.wepray.in, a Next.js 16 app) and on Android (an Expo app in `native/`
+that shares the website's content and logic). Readers pray along with Pali
+prayers and their meaning, follow morning and evening practice, meditate,
+and learn from guides, Jātaka tales and the Dhammapada. There is no sign-up:
+everything works on the device and offline, with an optional Google sign-in
+to sync across devices. Content is edited and reviewed in a CMS at `/cms`.
 
-Feature-specific docs that already exist stand on their own and aren't
-duplicated here: **`MODERATION.md`** covers the content moderation system
-in full (scope, decision logic, auto-suspend, appeals, tuning). This doc
-covers everything else, plus how moderation *fits into* the rest of the app.
+The project began as a community platform (communities, feed, profiles,
+directory listings, matrimonial, donations) with pre-publish AI moderation.
+That code, its data and its API routes are still here but **switched off**:
+their pages redirect home (`src/lib/features.ts`, `src/proxy.ts`). This doc
+covers both:
+
+- **The practice companion** (the live product) right after the tech stack.
+- **Conventions, data model and community features**, which still describe
+  that switched-off code accurately and matter if any of it comes back.
+
+`MODERATION.md` covers the community features' content moderation in full.
+`README.md` is the quick start: running, checks, deploying, content scripts.
 
 ## Tech stack
 
@@ -23,19 +28,226 @@ covers everything else, plus how moderation *fits into* the rest of the app.
 | Framework | Next.js 16 (`next@16.2.9`), App Router, React 19 |
 | Backend | Supabase (Postgres + Auth), no separate API server |
 | Media storage | Cloudinary — signed direct uploads (see Media storage below) |
-| Auth | Supabase Auth — phone OTP (primary) + Google OAuth |
+| Auth | Optional Google sign-in (Supabase Auth) to sync practice data; phone OTP belongs to the switched-off community features |
+| Android app | Expo SDK 58 / React Native 0.88 in `native/` (expo-router, expo-audio, Animated with the native driver), sharing `src/lib` through Metro |
+| CMS storage | Supabase Storage, private bucket `cms` (JSON files: items, versions, audit, usage counts, subscribers, activity); public bucket `cms-audio` |
+| AI narration | OpenAI speech (`gpt-4o-mini-tts`), clips made ahead of time and served as static files |
+| Draft writing | OpenAI (`gpt-5.5`) via `scripts/generate-dhammapada-notes.ts`; output always labelled as a draft |
+| Image and sound pipelines | `sharp` and macOS `afconvert`, run locally from `scripts/` |
 | AI moderation | OpenAI Moderations API (`omni-moderation-latest`), `openai@^6` SDK |
 | Styling | Tailwind CSS v4 (CSS-first/PostCSS setup) |
 | Animation | Framer Motion (`^12`) |
 | Icons | `lucide-react` |
 | Testing | Playwright (`@playwright/test`) — no unit test runner configured |
-| Deployment | Netlify (`@netlify/plugin-nextjs`) |
+| Deployment | Netlify (`@netlify/plugin-nextjs`); an hourly scheduled function (`netlify/functions/cms-scheduler.mts`) |
 | Push notifications | Expo Push API, sent from a Supabase Edge Function (`supabase/functions/send-push`, Deno) |
 | DB migrations | Supabase CLI (`npx supabase`), linked to the hosted project |
 
 No state-management library, no data-fetching library (no React Query/SWR),
 no ORM. Data fetching is Supabase's JS client called directly from Server
 Components or Route Handlers; client state is local `useState`.
+
+## The practice companion
+
+### Pages and navigation
+
+Five tabs on web and Android: **Today** (`/app`), **Prayers** (`/practice`),
+**Meditate**, **Learn**, **Settings** (`/preferences` on the web). The
+Android app uses the same paths for its screens (`native/src/app`), so
+search results and links work in both.
+
+- **Today:** greeting, the morning or evening practice card with an
+  animated scene (`src/lib/practice/practice-scene.ts` holds the layout
+  shared by the CSS version and the native Animated version), the verse of
+  the day (it links to its full Dhammapada page), meditation and the story
+  of the day.
+- **Prayers:** ten Pali prayers with Hindi and English meaning, read aloud
+  line by line (AI clips, or the device voice for lines without one),
+  pronunciation practice (`pronunciation.ts`; recording yourself is web
+  only) and morning and evening sessions (`sessions.ts`). Reminders are
+  calendar events on the web and notifications in the app (`reminders.ts`).
+- **Meditate:** seven practices (as published in the CMS), 3 to 20 minutes, with a visual breathing
+  guide and "Sounds for closed eyes" (below).
+- **Learn:** beginner guides (how to pray, how to sit), 20 Jātaka tales and
+  the Dhammapada library.
+
+### Content: built-in, CMS and the build
+
+Every content type ships with a built-in set (`prayers-seed.ts`,
+`meditations.ts`, `verses.ts`, `jataka-seed.ts`). Before every build,
+`scripts/fetch-cms-content.ts` downloads what's published in the CMS into
+`src/lib/cms/published-content.json` and maps narration clips by content
+hash (`clip-manifest.json`, `story-clips.json`). Published prayers,
+meditations and verses replace the built-in set once the CMS has any.
+**Jātaka tales merge instead** (`mergeStories` in `jataka-seed.ts`): a
+published story replaces the built-in one with the same slug, and the rest
+stay, so publishing a few never hides the others.
+
+The Android app bundles the same content and, on launch, downloads the
+latest from `/api/content` (prayers, meditations, verses, stories, clip
+maps), so content and narration update without a Play release. Images,
+sounds and new screens need one.
+
+### The CMS (`/cms`)
+
+Content types: prayers, meditations, daily verses, Jātaka tales. Each item
+keeps a working copy and a live copy; every save is a numbered version and
+every action is in the audit log. Workflow: draft, submitted, in review,
+changes requested, approved, scheduled, published, archived. Roles: Super
+Admin, Content Admin, Editor, Language Reviewer (per language), Subject
+Reviewer, Media Manager. People sign in with Google using an email listed
+under **Access**; the admin password (`ADMIN_SECRET`) always has full
+access. Publishing triggers a site rebuild.
+
+Super Admin only, because they hold personal data:
+
+- **Users** (`/cms/users`): every account in Supabase Auth (email, name,
+  sign-in method, sign-up date, last sign-in, practice sync on, subscribed
+  to emails), plus the **activity log** of account events: signed up,
+  signed in (Google, recorded in `src/app/auth/callback/route.ts`),
+  subscribed, unsubscribed, removed from the list, deleted account. Never
+  what anyone reads or practises. Stored as `activity/{month}/…json` in the
+  `cms` bucket (`src/lib/activity.ts`) and kept 12 months.
+- **Subscribers** (`/cms/subscribers`): people who opted in to occasional
+  emails (`src/lib/subscribers.ts`). One file per address, named by a hash
+  of it, so signing up twice changes nothing. The CSV export includes each
+  person's signed unsubscribe link (HMAC with `ADMIN_SECRET`), which
+  `/unsubscribe` honours. The form has a honeypot and a limit of five
+  attempts per hour per IP. Collection only: sending needs an email service.
+
+The dashboard shows the anonymous daily device count (`usage.ts`: a random
+device ID, language, installed or not, device kind; switchable off in
+Settings). The hourly scheduler publishes scheduled items, rolls up the
+counts and deletes old rate-limit and activity records.
+
+### Jātaka tales
+
+Twenty short retellings in Hindi and English (`jataka-seed.ts`), each with
+a painting (`public/illustrations/jataka/{slug}.webp`, bundled in the app
+too via `native/src/components/story-art.ts`) and AI narration per part
+(title, each paragraph, lesson) from `scripts/generate-story-audio.ts`. The
+Listen player (`use-story-voice.ts` on web, `useStoryVoice` in
+`native/src/lib/voice.ts`) follows the paragraph being read. A story with
+no painting shows its Jātaka number in a seal.
+
+### The Dhammapada library (`/learn/dhammapada`)
+
+- **Text:** 26 chapters, 423 verses (`dhammapada-source.json`), built by
+  `scripts/build-dhammapada.ts` from SuttaCentral's Mahāsaṅgīti Pali (CC0)
+  and Max Müller's 1881 English (public domain, Project Gutenberg #2017).
+  The script drops chapter colophons and the closing summary, and restores
+  verse 127, which the Gutenberg transcription lost. Where Müller
+  translated two verses together, both show the same English with a note.
+- **Drafts:** Hindi translation, an explanation and a reflection question
+  for every verse, plus chapter introductions
+  (`dhammapada-notes.json`, from `scripts/generate-dhammapada-notes.ts`).
+  The prompt forbids gendered Hindi first-person forms and caste readings
+  of "brāhmaṇa". Everything is labelled as a draft awaiting Pali and Hindi
+  review, and the meaning section as "editorial, not scripture".
+- **Commentary stories:** ten stories from the Dhammapada Commentary
+  (`dhammapada-stories.ts`), retold from Burlingame's *Buddhist Legends*
+  (1921), linked to their verses through the commentary's story names
+  (`vatthu`), narrated like the Jātaka tales, labelled "a traditional
+  account, not scripture".
+- **Reading:** bookmarks and history stay on the device
+  (`dhammapada-reading.ts`, a local store that resolves to browser storage
+  on the web and device storage in the app). No streaks or scores.
+- **Keeping pages light:** the library (about 500 KB of text) loads only on
+  its own pages. Pages that only link to it use `dhammapada-refs.ts`; the
+  search index adds verses only when search opens
+  (`dhammapada-search.ts`, registered at start-up in the app). Keep these
+  boundaries when adding links from Today or Learn.
+- **Not in the CMS yet:** the verses and stories are edited in code.
+
+### Meditation sounds
+
+`src/lib/practice/meditation-sounds.ts` synthesises every sound in code (no
+recordings to license): the starting bell, a three-strike ending bell, a
+lighter time chime, and a 10-second breath cycle that swells for 4 s and
+fades for 6 s, silent at both ends. The website renders them in the
+browser (`meditation-audio.ts`); `scripts/make-meditation-sounds.ts` writes
+the same sounds as files for the app (`native/assets/sounds`,
+`native/src/lib/bell.ts`). Each breath cycle is started from the session
+clock at the right offset, so sound and breathing circle stay together
+after a pause. Chimes (off, halfway, every 5 minutes, every minute) never
+sound at the start or end, and one missed while the device slept is
+skipped rather than played late. Choices are saved per device
+(`meditationSounds` in `preferences.ts`).
+
+### Search
+
+`src/lib/practice/search.ts` searches on the device, ignoring case and
+diacritics, in Hindi, and Pali typed in Devanagari. It covers prayers,
+guides, meditations and Jātaka tales, plus Dhammapada verses (by number,
+"dhammapada 183", or words) and commentary stories once
+`registerDhammapadaSearch()` has run.
+
+### Offline
+
+The web app's service worker (`public/sw.js`; bump `CACHE_VERSION` when
+cached assets such as icons change) keeps visited pages. "Download for
+offline" in Settings saves every page and clip in `offlineUrls()`
+(`offline.ts`): all prayers and sessions, guides, Jātaka tales, the
+Dhammapada home, chapters and stories (verse pages are kept as they're
+read), images, the splash art and all narration. The Android app bundles
+its content and keeps clips once played, or all at once from Settings.
+
+### Accounts, privacy and what's stored
+
+- Without an account, everything (preferences, saved and recent prayers,
+  reading history, bookmarks, meditation sound choices) stays on the
+  device.
+- With the optional Google sign-in (`sync.ts`), saved prayers, recent
+  prayers, reading preferences and language sync through the user's own
+  Supabase Auth metadata; nothing else.
+- The server holds only: the anonymous daily device count, email
+  subscribers who opted in, and the account-event log. The Privacy Policy
+  (`src/lib/legal-docs.ts`) describes each; update it with any change here.
+
+### Android app (`native/`)
+
+Expo Router screens in `native/src/app`. Metro (`native/metro.config.js`)
+resolves `@/lib/…` to the website's `src/lib`, swaps its browser storage
+for device storage, and keeps one copy of React, so content, translations,
+search and logic are shared. App-only pieces live in `native/src/lib` and
+`native/src/components`.
+
+- **Launch:** the system splash shows the lotus bud on dark water
+  (`assets/images/splash-lotus.png`, background `#04101A`), then
+  `LotusSplash` plays the same lotus portal as the website from the shared
+  timeline in `src/lib/splash.ts`.
+- **Icon:** adaptive icon from `scripts/make-icons.mjs` (the art at 77% on a
+  blurred copy of itself, so the halo and lotus stay inside launcher masks);
+  the themed (monochrome) icon is the meditator outline.
+- **Releases:** see `README.md`. Signing comes from
+  `native/plugins/with-release-signing.js` and `~/.gradle/gradle.properties`.
+  `android-twa/` is the earlier Trusted Web Activity wrapper, no longer
+  used.
+
+### Landing page journey
+
+`/` opens with a sticky full-screen scene of a day under the Bodhi tree,
+dawn to night over five chapters (`src/components/landing/journey`).
+Scrolling drives one progress value; each chapter is a camera stop and a
+time of day. The cream page slides up over the scene at the end. Optional
+sound (`sound.ts`): wind, a bell per chapter, crickets from dusk. Counts in
+the copy (prayers, stories, practice minutes) come from the content, so they
+stay true.
+
+- **3D valley** (`valley3d.ts`, three.js), used wherever WebGL works: a
+  low-poly valley built entirely in code (no models or textures): the Bodhi
+  tree with its shrine and lamps on the central hill, a stupa with prayer
+  flags, a lotus pond and stairway, trees, misty mountains, a shader sky with
+  the sun's disc and halo, clouds, birds, stars, moon and fireflies. Camera
+  stops and lighting are keyframed per chapter (`CAM`, `LIGHT`), easing to
+  rest at each. Desktop words sit on the left and phone words at the bottom,
+  so the camera's view offset puts the subject to the right or higher up.
+  Static parts are merged and repeated parts instanced, so a frame is about
+  40 draw calls (it held 60 fps while scrolling). three.js (~145 KB gzipped)
+  loads only on this page, after WebGL is confirmed; the scene renders only
+  while on screen; reduced motion rests the camera at each chapter.
+- **Painted fallback** (`scene.ts` and the layered paintings in
+  `public/landing/journey/`) where WebGL is unavailable.
 
 ## Conventions & patterns
 
@@ -149,18 +361,12 @@ manifest's `start_url` is `/app` with `scope` `/`, and the landing page
 redirects standalone-mode visits to `/app` (`StandaloneRedirect`) so
 copies installed before the move, and the TWA wrapper, still open the app.
 
-The page leads on safety: a hero chip ("Every post is checked by AI before
-it's shared") links to `#safety`, where `AiModerationDemo`
-(`src/components/landing/modern.tsx`) animates a sample post through the
-pre-publish checks while it's in view (reduced-motion visitors get the
-finished state). Its copy has to stay true to what the moderation pipeline
-actually does — see MODERATION.md. The Google Play badge in
-`src/components/landing/get-the-app.tsx` links to the public listing via
-`PLAY_STORE_URL`; setting it to `null` turns the badge back into a
-non-clickable "Coming soon" (the listing 404s for non-testers until the app
-is live on Production). The favicon (`public/favicon.svg`,
-`public/icons/icon-32.png`, `src/app/favicon.ico`) is the round mark; the
-PWA and Apple touch icons still use the older logo.
+The page itself is now the practice companion's: see "Landing page
+journey" above. (Its earlier version led on community safety with an
+animated AI-moderation demo; that was removed with the community features.)
+The Google Play badge in `src/components/landing/get-the-app.tsx` links to
+the listing via `PLAY_STORE_URL`. Icons, favicon and the Apple touch icon
+all come from one artwork via `scripts/make-icons.mjs`.
 
 ### Blog (`/blog`)
 
@@ -428,7 +634,10 @@ than repeated here.
 | `moderation_logs` / `moderation_queue` / `user_trust_scores` / `moderation_appeals` | Full detail in `MODERATION.md`. |
 | `survey_responses` | `(survey_id, user_id)` unique, `answers` jsonb. Survey *questions* live in code (`src/lib/surveys.ts`), not the DB. |
 
-## Features
+## Community features (switched off)
+
+Everything below describes the community platform, which is switched off
+(`src/lib/features.ts`). Kept because the code, data and APIs remain.
 
 ### Auth & onboarding
 
@@ -742,33 +951,28 @@ continued presence into thinking it's still live.
 
 ### Splash screen
 
-`src/components/splash/splash-screen.tsx`, mounted once in the root layout
-alongside `ServiceWorkerRegister`/`InstallPrompt` — since the root layout
-persists across client-side `<Link>` navigations, this only ever plays on
-a fresh page load (hard refresh or first visit), never on internal
-navigation. A full-screen `position: fixed` white overlay — chosen to
-exactly match `manifest.ts`'s `background_color` (`#ffffff`), which is the
-color Android paints for the native OS-level splash before any JS
-runs, so this continues it seamlessly instead of flashing a different
-shade underneath — showing the app icon, wordmark, and tagline with a
-staggered entrance, then fading out after a short hold.
+`src/components/splash/splash-screen.tsx`, mounted once in the root layout,
+so it plays on a full page load only, never on client navigation, and not on
+the landing page, blog, survey, unsubscribe page or CMS. It's the **lotus
+portal**: dark water, a bud rises with ripples, three rings of petals open in
+3D, the golden centre bursts with light, the Dharma wheel spins out with the
+name, and the camera dives through it into the app (about 4 s; tap to skip).
 
-Its render output is intentionally identical on every render (server,
-first client hydration, and afterward) — it always starts at
-`phase: "visible"` and transitions via a mount effect's timers, never a
-render-time branch on `useReducedMotion()`. That's not a style choice:
-this version of `useReducedMotion()` resolves synchronously during the
-client's first render (unlike most hooks reading a browser API, it's not
-deferred to an effect), while SSR always renders with it unresolved. An
-earlier version of this component branched the JSX itself on that value
-(returning `null` early for reduced motion) — since the server and the
-client's first render then disagreed on whole-subtree presence, not just a
-prop, React's hydration-mismatch recovery left the component in a broken
-state where the mount effect never reliably committed, and the splash
-stuck on screen indefinitely rather than the few extra milliseconds
-intended. Reduced motion instead just collapses the hold/fade durations to
-near-zero inside the same effect, so the shape of what's rendered never
-depends on when/where it's evaluated — only the timing does.
+- The art is seven pieces painted on magenta and keyed out by
+  `scripts/process-lotus-splash.mjs` into `public/splash/lotus/` (and the
+  same files in `native/assets/splash/`).
+- The motion is pure CSS ("Lotus splash" in `globals.css`), timed from
+  `LOTUS` in `src/lib/splash.ts`, which the Android splash uses too.
+- An inline script marks the art ready once every image has loaded; until
+  then the scene stays hidden and paused, so a half-loaded image is never
+  shown. If the art isn't ready within 2.6 s, the splash steps aside; an
+  8 s CSS fallback hides it even without JavaScript.
+- Its rendered shape never depends on client-only values (reduced motion
+  only changes timing, and shows the last frame), because branching the
+  markup on `useReducedMotion()` once broke hydration and left the splash
+  stuck on screen.
+- `SPLASH_LAYERS` (the earlier sunrise painting) is still used by the
+  welcome flow and the landing companion card.
 
 ### Matrimonial service
 
@@ -935,6 +1139,39 @@ signing in, which Play requires.
 Collected here so they're easy to find in one place rather than buried in
 each feature section above:
 
+**Practice companion**
+
+- **Drafts awaiting review**: the Dhammapada's Hindi translations,
+  explanations and reflections, the commentary stories and the Jātaka
+  retellings are labelled as drafts until reviewers approve them. The
+  Dhammapada and its stories aren't in the CMS yet, so approving them needs
+  that first.
+- **Commentary story paintings** aren't made yet (`COMMENTARY_ART` is
+  empty); stories show a verse-number seal. Prompt:
+  `dhammapada-stories-art-prompt.txt` kept with the art sources, outside the
+  repository.
+- **Only Google sign-ins are logged** in the activity log (in
+  `auth/callback`). Phone and email sign-ins still show their last sign-in
+  on the Users page, from Supabase.
+- **Emails are collected but not sent**: there's no sending service yet.
+  Any email must include the person's unsubscribe link from the export.
+- **Android meditation sounds stop if the screen locks**, because the
+  timer runs in JavaScript; "Keep screen on" is on by default, and the
+  ending still arrives as a notification.
+- **Dhammapada verse pages aren't in the web offline download** (423
+  pages); they're kept once visited. The app has everything built in.
+- **Splash and icon art are 512 px or so at source**; the 1024 px Android
+  icon is scaled up. A larger source can be dropped into
+  `scripts/data/logo/` and `scripts/make-icons.mjs` rerun.
+- **Hydration warning**: the root `<html>` gets `data-splash` from the
+  splash's inline script before React hydrates, which React reports on
+  every full load. Harmless, but it adds noise when looking for real
+  hydration errors.
+- **Lint**: older community files carry about 19 known lint errors, so lint
+  the files you change rather than the whole tree.
+
+**Community platform (switched off)**
+
 - **PIN is captured but never verified** — `profiles.pin_hash` is written
   once at signup and never read back anywhere. No PIN-entry/app-lock screen
   exists yet.
@@ -1026,16 +1263,20 @@ each feature section above:
   native Android app's signing-key SHA-256 fingerprint. It must be updated
   whenever the signing key is regenerated, or verified links stop opening
   in the app.
-- **Google Play**: the native app ships from its own repository; its
-  `store-listing/PLAY_CONSOLE_CHECKLIST.md` records every Play Console
-  answer. Release signing uses an upload key kept outside both repositories,
-  and Play App Signing holds the final key — so `assetlinks.json` needs the
-  **Play app-signing** SHA-256 (Play Console → App integrity), not only the
-  upload key's. Play reviewers sign in with a dedicated email/password
-  reviewer account (its credentials are kept with the upload key, never in
-  git): don't delete it, change its password or remove it from its
-  communities, or the next review fails. Every release needs a higher
-  `versionCode`.
+- **Google Play**: the Android app is `native/` in this repository
+  (package `in.wepray.app`). Release steps are in `README.md`: raise
+  `version` and `versionCode` in `native/app.json`, regenerate the Android
+  project, build the bundle. Signing uses the upload key from
+  `~/.gradle/gradle.properties` (via `native/plugins/with-release-signing.js`);
+  Play App Signing holds the final key, so `assetlinks.json` needs the
+  **Play app-signing** SHA-256 (Play Console → App integrity) as well as the
+  upload key's. Play reviewers sign in with a dedicated reviewer account
+  whose credentials are kept with the upload key, never in git. Every
+  release needs a higher `versionCode`. `android-twa/` is the earlier web
+  wrapper and is no longer built.
+- **CMS scheduler**: `netlify/functions/cms-scheduler.mts` calls
+  `/api/cms/cron` hourly (authenticated with a token derived from
+  `ADMIN_SECRET`).
 - **Deploys**: push to `main` → Netlify builds and deploys automatically.
   Verifying a deploy actually went live: for changes that touch
   client-shipped code, a CSS/JS bundle-hash change is a reasonable signal;
