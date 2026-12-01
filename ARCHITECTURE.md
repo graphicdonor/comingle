@@ -31,7 +31,7 @@ covers both:
 | Auth | Optional Google sign-in (Supabase Auth) to sync practice data; phone OTP belongs to the switched-off community features |
 | Android app | Expo SDK 58 / React Native 0.88 in `native/` (expo-router, expo-audio, Animated with the native driver), sharing `src/lib` through Metro |
 | CMS storage | Supabase Storage, private bucket `cms` (JSON files: items, versions, audit, usage counts, subscribers, activity); public bucket `cms-audio` |
-| AI narration | OpenAI speech (`gpt-4o-mini-tts`), clips made ahead of time and served as static files |
+| AI narration | ElevenLabs (`eleven_multilingual_v2`, Indian Voice Library voices), clips made ahead of time and served as static files |
 | Draft writing | OpenAI (`gpt-5.5`) via `scripts/generate-dhammapada-notes.ts`; output always labelled as a draft |
 | Image and sound pipelines | `sharp` and macOS `afconvert`, run locally from `scripts/` |
 | AI moderation | OpenAI Moderations API (`omni-moderation-latest`), `openai@^6` SDK |
@@ -119,6 +119,30 @@ The dashboard shows the anonymous daily device count (`usage.ts`: a random
 device ID, language, installed or not, device kind; switchable off in
 Settings). The hourly scheduler publishes scheduled items, rolls up the
 counts and deletes old rate-limit and activity records.
+
+### Narration (voices)
+
+All narration is made ahead of time with ElevenLabs and served as static
+40 kbps AAC clips, so no key reaches a reader. `src/lib/practice/tts-config.ts`
+holds the voices and their settings:
+
+- **Pali** (prayer lines and Dhammapada verses) is chanted by Taksh, slowly
+  and evenly, from Devanagari (pronounced far better than romanised Pali).
+- **Hindi and English meanings** of prayers and verses are read by Kanika.
+- **Stories** take turns between Zara, Monika, Kanika and Taksh
+  (`storyVoice`), with one narrator per story for both languages.
+
+Each clip's file name is a hash of its voice, settings and text, so a change
+to any of them remakes only the affected clips; the generators delete old
+clips only after every new one is made. Scripts:
+`generate-prayer-audio.ts`, `generate-story-audio.ts`,
+`generate-verse-audio.ts` (all 423 verses; takes a range, stops cleanly when
+the quota runs out) and `voice-auditions.ts` (search the Voice Library and
+compare voices on a page). The build (`fetch-cms-content.ts`) maps text to
+clips in `clip-manifest.json`, `story-clips.json` and `verse-clips.json`,
+which `/api/content` also sends to the Android app. The CMS audio tool makes
+clips for edited prayer lines with the same voices (it needs
+`ELEVENLABS_API_KEY` on Netlify).
 
 ### Jātaka tales
 

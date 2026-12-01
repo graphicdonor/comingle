@@ -27,6 +27,7 @@ import { dhpBookmarks, dhpHistory, markRead, parseItem, storyItem, toggleBookmar
 import { readingPrefs } from "@/lib/practice/preferences";
 import { paliToDevanagari } from "@/lib/practice/pali-devanagari";
 import { STORY_SPEEDS, useStoryVoice } from "@/lib/learn/use-story-voice";
+import { useVerseVoice } from "@/lib/learn/use-verse-voice";
 import { useT } from "@/lib/i18n/use-t";
 import { Headphones, Pause, Play, SkipBack, SkipForward, Square } from "lucide-react";
 
@@ -298,6 +299,7 @@ export function DhpVerseView({ n }: { n: number }) {
   const pali = usePali();
   const prefs = readingPrefs.use();
   const verse = getVerse(n);
+  const voice = useVerseVoice(n, lang);
   useEffect(() => {
     if (verse) markRead(verseItem(verse.n));
   }, [verse]);
@@ -337,8 +339,21 @@ export function DhpVerseView({ n }: { n: number }) {
       </header>
 
       {/* 1. The Pali verse, the source text. */}
-      <section aria-label={t("dhp.pali")} className="mt-5 rounded-3xl bg-[#3A1418] px-5 py-6 text-[#F7F2E8]">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#E9BE73]">{t("dhp.pali")}</p>
+      <section aria-label={t("dhp.pali")} className={`mt-5 rounded-3xl bg-[#3A1418] px-5 py-6 text-[#F7F2E8] transition-shadow ${voice.playing === "pi" ? "ring-2 ring-[#E9BE73]" : ""}`}>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#E9BE73]">{t("dhp.pali")}</p>
+          {voice.available && (
+            <button
+              type="button"
+              onClick={voice.playing ? voice.stop : voice.play}
+              aria-pressed={Boolean(voice.playing)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F2E8] px-3.5 py-1.5 text-[13px] font-bold text-[#6D252C]"
+            >
+              {voice.playing ? <Square className="h-3 w-3 fill-current" /> : <Play className="h-3 w-3 fill-current" />}
+              {voice.playing ? t("listen.stop") : t("listen.title")}
+            </button>
+          )}
+        </div>
         <div lang="pi" className="mt-3 space-y-1.5 font-pali text-[1.25em] leading-relaxed">
           {verse.pi.map((line) => (
             <p key={line}>{pali(line)}</p>
@@ -349,7 +364,7 @@ export function DhpVerseView({ n }: { n: number }) {
       {/* 2–3. Translations, each credited. */}
       <div className="mt-4 space-y-3">
         {translations.map((tr) => (
-          <section key={tr.key} aria-label={tr.label} className="rounded-3xl border border-[#E7DCC8] bg-white px-5 py-4">
+          <section key={tr.key} aria-label={tr.label} className={`rounded-3xl border bg-white px-5 py-4 transition-colors ${voice.playing === tr.key ? "border-[#B9822B] ring-1 ring-[#B9822B]" : "border-[#E7DCC8]"}`}>
             <p className="flex flex-wrap items-center gap-x-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#885F19]">
               {tr.label}
               {tr.text && tr.draft && <span className="rounded-full bg-[#FBF3E2] px-2 py-0.5 normal-case tracking-normal text-[#6B4A12]">{t("dhp.draft")}</span>}
@@ -365,6 +380,8 @@ export function DhpVerseView({ n }: { n: number }) {
           </section>
         ))}
       </div>
+
+      {voice.available && <p className="mt-2 px-1 text-xs text-[#6D645D]">{t("listen.aiVoiceNote")}</p>}
 
       {/* 4–5. Editorial: meaning and reflection, set apart from the text. */}
       {verse.explanation && (

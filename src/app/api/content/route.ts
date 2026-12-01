@@ -5,6 +5,7 @@ import { DAILY_VERSES } from "@/lib/practice/verses";
 import { STORIES } from "@/lib/learn/jataka";
 import clips from "@/lib/cms/clip-manifest.json";
 import storyClips from "@/lib/cms/story-clips.json";
+import verseClips from "@/lib/cms/verse-clips.json";
 
 // Published content for the Android app. The app ships with the content of
 // its build and checks here on launch, so prayers, meditations, verses, stories and
@@ -13,7 +14,7 @@ import storyClips from "@/lib/cms/story-clips.json";
 export const dynamic = "force-static";
 
 export function GET() {
-  const body = { prayers: PRAYERS, meditations: MEDITATIONS, verses: DAILY_VERSES, stories: STORIES, clips, storyClips };
+  const body = { prayers: PRAYERS, meditations: MEDITATIONS, verses: DAILY_VERSES, stories: STORIES, clips, storyClips, verseClips };
   const version = Buffer.from(JSON.stringify(body)).length.toString(36) + "-" + simpleHash(JSON.stringify(body));
   return NextResponse.json({ version, ...body }, { headers: { "Cache-Control": "public, max-age=300" } });
 }

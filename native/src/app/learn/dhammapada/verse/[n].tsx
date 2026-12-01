@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { Share, View } from "react-native";
+import { Pressable, Share, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { ArrowRight, ChevronLeft, ChevronRight, Lightbulb, MessageCircleQuestion, ScrollText, Share2 } from "lucide-react-native";
+import { ArrowRight, ChevronLeft, ChevronRight, Lightbulb, MessageCircleQuestion, Play, ScrollText, Share2, Square } from "lucide-react-native";
 import { DHP_SOURCES, chapterHref, commentaryHref, getChapter, getVerse, storyForVerse, verseHref } from "@/lib/learn/dhammapada";
 import { markRead, verseItem } from "@/lib/learn/dhammapada-reading";
 import { readingPrefs } from "@/lib/practice/preferences";
@@ -11,6 +11,8 @@ import { BookmarkButton, DraftNote, usePali } from "~/components/dhammapada";
 import { C, F, readingSize } from "~/lib/theme";
 import { useT } from "~/lib/i18n";
 import { SITE } from "~/lib/site";
+import { useContent } from "~/lib/content";
+import { useVerseVoice } from "~/lib/voice";
 
 const label = { fontSize: 12, letterSpacing: 1.1, color: C.gold } as const;
 
@@ -21,6 +23,7 @@ export default function VerseScreen() {
   const pali = usePali();
   const size = readingSize(readingPrefs.use().size);
   const verse = getVerse(n);
+  const voice = useVerseVoice(n, lang, useContent().verseClips?.[n]);
   useEffect(() => {
     if (verse) markRead(verseItem(verse.n));
   }, [verse]);
@@ -62,10 +65,26 @@ export default function VerseScreen() {
         <BookmarkButton item={verseItem(n)} />
       </View>
 
-      <Card style={{ backgroundColor: C.burgundyDark, borderColor: C.burgundyDark, gap: 8, paddingVertical: 22 }}>
-        <T bold style={{ ...label, color: "#E9BE73" }}>
-          {t("dhp.pali").toUpperCase()}
-        </T>
+      <Card style={{ backgroundColor: C.burgundyDark, borderColor: voice.playing === "pi" ? "#E9BE73" : C.burgundyDark, borderWidth: voice.playing === "pi" ? 2 : 1, gap: 8, paddingVertical: 22 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <T bold style={{ ...label, color: "#E9BE73" }}>
+            {t("dhp.pali").toUpperCase()}
+          </T>
+          {voice.available && (
+            <Pressable
+              onPress={voice.playing ? voice.stop : voice.play}
+              accessibilityRole="button"
+              accessibilityState={{ selected: Boolean(voice.playing) }}
+              hitSlop={8}
+              style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: C.cream, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 }}
+            >
+              {voice.playing ? <Square size={12} color={C.burgundy} fill={C.burgundy} /> : <Play size={12} color={C.burgundy} fill={C.burgundy} />}
+              <T bold style={{ fontSize: 13, color: C.burgundy }}>
+                {voice.playing ? t("listen.stop") : t("listen.title")}
+              </T>
+            </Pressable>
+          )}
+        </View>
         {verse.pi.map((line) => (
           <T key={line} style={{ fontFamily: F.pali, fontSize: size.pali, lineHeight: size.pali * 1.5, color: C.cream }}>
             {pali(line)}
@@ -74,7 +93,7 @@ export default function VerseScreen() {
       </Card>
 
       {translations.map((tr) => (
-        <Card key={tr.key} style={{ gap: 6 }}>
+        <Card key={tr.key} style={{ gap: 6, ...(voice.playing === tr.key ? { borderColor: "#B9822B", borderWidth: 2 } : null) }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <T bold style={label}>
               {lang === "en" ? tr.label.toUpperCase() : tr.label}
@@ -93,6 +112,8 @@ export default function VerseScreen() {
           {tr.credit && <Muted style={{ fontSize: 12 }}>{tr.credit}</Muted>}
         </Card>
       ))}
+
+      {voice.available && <Muted style={{ fontSize: 12, paddingHorizontal: 4 }}>{t("listen.aiVoiceNote")}</Muted>}
 
       {verse.explanation && (
         <View style={{ backgroundColor: C.tint, borderRadius: 24, padding: 18, gap: 8 }}>

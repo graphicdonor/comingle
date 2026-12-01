@@ -7,6 +7,7 @@ import { SESSIONS, type PracticeSession } from "@/lib/practice/sessions";
 import { STORIES as BUNDLED_STORIES, mergeStories, type JatakaStory } from "@/lib/learn/jataka";
 import bundledClips from "@/lib/cms/clip-manifest.json";
 import bundledStoryClips from "@/lib/cms/story-clips.json";
+import bundledVerseClips from "@/lib/cms/verse-clips.json";
 import { SITE } from "./site";
 
 // Content: what was published when this app was built, replaced by the latest
@@ -17,6 +18,8 @@ type ClipLang = "pi" | "hi" | "en";
 export type Clips = Record<string, Record<string, Partial<Record<ClipLang, { src: string }>>>>;
 /** Narrated story parts: slug → part ("title", "p0" …, "lesson") → language → clip. */
 export type StoryClips = Record<string, Record<string, Partial<Record<"hi" | "en", { src: string }>>>>;
+/** Dhammapada verse clips: verse number → language → clip. */
+export type VerseClips = Record<string, Partial<Record<ClipLang, { src: string }>>>;
 
 export interface Content {
   version: string;
@@ -26,6 +29,7 @@ export interface Content {
   stories: JatakaStory[];
   clips: Clips;
   storyClips: StoryClips;
+  verseClips: VerseClips;
 }
 
 const BUNDLED: Content = {
@@ -36,6 +40,7 @@ const BUNDLED: Content = {
   stories: BUNDLED_STORIES,
   clips: bundledClips as Clips,
   storyClips: bundledStoryClips as StoryClips,
+  verseClips: bundledVerseClips as VerseClips,
 };
 
 const cacheFile = () => new File(Paths.document, "content.json");
@@ -46,7 +51,7 @@ function valid(c: Partial<Content> | null): c is Content {
 
 /** Downloaded stories replace the bundled ones of the same name; bundled ones never go missing. */
 function withStories(c: Content): Content {
-  return { ...c, stories: mergeStories(c.stories ?? [], BUNDLED_STORIES), storyClips: c.storyClips ?? BUNDLED.storyClips };
+  return { ...c, stories: mergeStories(c.stories ?? [], BUNDLED_STORIES), storyClips: c.storyClips ?? BUNDLED.storyClips, verseClips: c.verseClips ?? BUNDLED.verseClips };
 }
 
 let current: Content = BUNDLED;

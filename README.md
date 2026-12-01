@@ -43,7 +43,8 @@ app uses its built-in content.
 Key environment variables (values live in `.env.local` and in Netlify, never
 in git): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
 `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_SECRET` (CMS admin password, and signs
-unsubscribe links), `OPENAI_API_KEY` (narration and draft generation),
+unsubscribe links), `ELEVENLABS_API_KEY` (narration), `OPENAI_API_KEY`
+(draft generation),
 `NEXT_PUBLIC_SITE_URL`.
 
 The Android app:
@@ -92,8 +93,10 @@ approves it in the CMS.
 | Script | What it does |
 |---|---|
 | `scripts/fetch-cms-content.ts` | Downloads published CMS content and maps narration clips (runs before every build) |
-| `scripts/generate-prayer-audio.ts` | AI narration for every prayer line (OpenAI speech) |
-| `scripts/generate-story-audio.ts` | AI narration for the Jātaka tales and Dhammapada stories |
+| `scripts/generate-prayer-audio.ts` | AI narration for every prayer line (ElevenLabs; Pali chanted, meanings read) |
+| `scripts/generate-story-audio.ts` | AI narration for the Jātaka tales and Dhammapada stories (ElevenLabs, one narrator per story) |
+| `scripts/generate-verse-audio.ts` | AI narration for the 423 Dhammapada verses (ElevenLabs) |
+| `scripts/voice-auditions.ts` | Finds and compares ElevenLabs voices on a listening page |
 | `scripts/build-dhammapada.ts` | Builds the Dhammapada text from SuttaCentral Pali and Max Müller's English |
 | `scripts/generate-dhammapada-notes.ts` | Drafts Hindi translations, explanations and reflections for the Dhammapada |
 | `scripts/make-meditation-sounds.ts` | Writes the meditation bell, chime and breath sounds for the Android app |

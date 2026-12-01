@@ -20,6 +20,8 @@ import type { Prayer } from "../src/lib/practice/prayers";
 import { SEED_PRAYERS } from "../src/lib/practice/prayers-seed";
 import { paliToDevanagari } from "../src/lib/practice/pali-devanagari";
 import { clipHash, storyClipHash, type ClipLang } from "../src/lib/practice/tts-config";
+import { VERSES } from "../src/lib/learn/dhammapada";
+import { verseTexts } from "../src/lib/learn/dhammapada-audio";
 import { mergeStories, storyParts, type JatakaStory, type NarratedStory } from "../src/lib/learn/jataka-seed";
 import { COMMENTARY_STORIES } from "../src/lib/learn/dhammapada-stories";
 import type { CmsItem } from "../src/lib/cms/model";
@@ -30,6 +32,8 @@ const MANIFEST = join(ROOT, "src/lib/cms/clip-manifest.json");
 const LOCAL_AUDIO = join(ROOT, "public/audio/prayers");
 const STORY_AUDIO = join(ROOT, "public/audio/stories");
 const STORY_MANIFEST = join(ROOT, "src/lib/cms/story-clips.json");
+const VERSE_AUDIO = join(ROOT, "public/audio/verses");
+const VERSE_MANIFEST = join(ROOT, "src/lib/cms/verse-clips.json");
 
 function env(name: string): string | undefined {
   if (process.env[name]) return process.env[name];
@@ -108,7 +112,7 @@ function clipManifest(prayers: Prayer[], cmsClips: Map<string, Set<string>>) {
         const clips: Partial<Record<ClipLang, { src: string }>> = {};
         for (const lang of ["pi", "hi", "en"] as const) {
           const name = `${lang}-${clipHash(lang === "pi" ? paliToDevanagari(line.pi) : line[lang], lang)}`;
-          const src = local.get(name) ?? (made.has(`${name}.aac`) ? `/audio/cms/${prayer.slug}/${name}.aac` : null);
+          const src = local.get(name) ?? (made.has(`${name}.mp3`) ? `/audio/cms/${prayer.slug}/${name}.mp3` : null);
           if (src) {
             clips[lang] = { src };
             found++;
@@ -131,7 +135,7 @@ function storyManifest(stories: NarratedStory[]) {
     const parts: (typeof manifest)[string] = {};
     for (const lang of ["hi", "en"] as const)
       for (const part of storyParts(story, lang)) {
-        const file = `${lang}-${storyClipHash(part.text, lang)}.m4a`;
+        const file = `${lang}-${storyClipHash(part.text, lang, story.slug)}.m4a`;
         if (existsSync(join(STORY_AUDIO, story.slug, file))) {
           (parts[part.key] ??= {})[lang] = { src: `/audio/stories/${story.slug}/${file}` };
           found++;
@@ -150,6 +154,24 @@ async function main() {
   writeFileSync(MANIFEST, JSON.stringify(clipManifest(prayers, cmsClips)) + "\n");
   const stories = mergeStories(content.stories as JatakaStory[]);
   writeFileSync(STORY_MANIFEST, JSON.stringify(storyManifest([...stories, ...COMMENTARY_STORIES])) + "\n");
+  writeFileSync(VERSE_MANIFEST, JSON.stringify(verseManifest()) + "\n");
+}
+
+/** Dhammapada verses with a clip (scripts/generate-verse-audio.ts), by number and language. */
+function verseManifest() {
+  const manifest: Record<string, Partial<Record<ClipLang, { src: string }>>> = {};
+  let found = 0;
+  for (const v of VERSES) {
+    for (const [lang, text] of verseTexts(v)) {
+      const file = `${lang}-${clipHash(text, lang)}.m4a`;
+      if (existsSync(join(VERSE_AUDIO, String(v.n), file))) {
+        (manifest[v.n] ??= {})[lang] = { src: `/audio/verses/${v.n}/${file}` };
+        found++;
+      }
+    }
+  }
+  console.log(`Dhammapada narration: ${found} clips ready.`);
+  return manifest;
 }
 
 main().catch((e) => {

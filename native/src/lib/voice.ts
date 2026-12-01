@@ -484,3 +484,43 @@ export function useStoryVoice(story: NarratedStory, lang: "hi" | "en") {
     playParagraph: (p: number) => playFrom(Math.max(0, parts.findIndex((x) => x.paragraph === p))),
   };
 }
+
+// ── Dhammapada verses ───────────────────────────────────────────────────────
+// The Pali chanted, a breath, then the translation in the reader's language,
+// from clips made by the website's scripts/generate-verse-audio.ts. Saved on
+// the phone after the first play.
+
+export function useVerseVoice(n: number, lang: "hi" | "en", clips: Partial<Record<"pi" | "hi" | "en", { src: string }>> | undefined) {
+  const order = (["pi", lang] as const).filter((l) => clips?.[l]);
+  const [playing, setPlaying] = useState<"pi" | "hi" | "en" | null>(null);
+  const cancel = useRef<(() => void) | null>(null);
+  const run = useRef(0);
+
+  const stop = useCallback(() => {
+    run.current++;
+    cancel.current?.();
+    cancel.current = null;
+    setPlaying(null);
+  }, []);
+
+  const play = () => {
+    stop();
+    const token = run.current;
+    const go = (i: number) => {
+      if (token !== run.current) return;
+      const l = order[i];
+      if (!l) return setPlaying(null);
+      setPlaying(l);
+      cancel.current = playOnce({
+        src: clips![l]!.src,
+        text: "",
+        lang: l === "pi" ? "hi" : l,
+        onEnd: () => setTimeout(() => go(i + 1), 600),
+      });
+    };
+    go(0);
+  };
+
+  useEffect(() => stop, [n, stop]);
+  return { available: order.length > 0, playing, play, stop };
+}
