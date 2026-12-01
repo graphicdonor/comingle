@@ -6,16 +6,17 @@ import { SplashScreen } from "@/components/splash/splash-screen";
 import { LOTUS_ART, lotusSrc } from "@/lib/splash";
 import { preload } from "react-dom";
 import { SITE_URL } from "@/lib/site-url";
+import { OG_IMAGE } from "@/lib/seo";
 import { DialogProvider } from "@/components/ui/dialog";
 import "@/lib/fonts.css";
 
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "WePray — Buddhist Spiritual Companion",
-  description: "Learn the Dhamma, practise with mindfulness, live with compassion. Buddhist prayers in Pali, Hindi and English, guided practice and meditation.",
+  title: "WePray — Buddhist Prayers, Meditation & Dhammapada in Hindi and English",
+  description: "Buddhist prayers in Pali with Hindi and English meaning and audio, guided meditation, Jātaka tales and the Dhammapada. Free, no ads, works offline.",
   applicationName: "WePray",
-  keywords: ["Buddhist prayers", "Pali", "Buddha Vandana", "Tisarana", "Pancasila", "meditation", "Dhamma", "बुद्ध वंदना"],
+  keywords: ["Buddhist prayers", "Pali", "Buddha Vandana", "Tisarana", "Pancasila", "Dhammapada", "Jataka tales", "meditation", "Dhamma", "बुद्ध वंदना", "धम्मपद"],
   authors: [{ name: "WePray" }],
   appleWebApp: {
     capable: true,
@@ -23,17 +24,21 @@ export const metadata: Metadata = {
     title: "WePray",
   },
   formatDetection: { telephone: false },
+  // No url here: each page sets its own (lib/seo.ts), so shares never all
+  // point at the home page.
   openGraph: {
     type: "website",
-    url: "/",
-    title: "WePray — Buddhist Spiritual Companion",
-    description: "Learn the Dhamma. Practise with mindfulness. Live with compassion.",
     siteName: "WePray",
+    locale: "en_IN",
+    title: "WePray — Buddhist prayers, meditation and the Dhammapada",
+    description: "Learn the Dhamma. Practise with mindfulness. Live with compassion.",
+    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    title: "WePray — Buddhist Spiritual Companion",
+    title: "WePray — Buddhist prayers, meditation and the Dhammapada",
     description: "Learn the Dhamma. Practise with mindfulness. Live with compassion.",
+    images: [OG_IMAGE.url],
   },
   icons: {
     icon: [

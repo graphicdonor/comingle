@@ -31,6 +31,7 @@ import { Device } from "@/components/landing/device";
 import { Showcase } from "@/components/landing/showcase";
 import { StoryGallery } from "@/components/landing/story-gallery";
 import { getVerse, VERSE_COUNT } from "@/lib/learn/dhammapada";
+import { OG_IMAGE, ORGANIZATION } from "@/lib/seo";
 import {
   PostureFigure,
   type FigureId,
@@ -49,7 +50,7 @@ export const metadata: Metadata = {
     absolute: "WePray: Buddhist Prayers in Pali, Hindi & English, with Audio",
   },
   description:
-    "Buddha Vandana, Tisarana, Panchsheel and more Pali prayers with Hindi and English meaning and audio, plus meditation, Jātaka tales and beginner guides. Free, no ads, works offline.",
+    "Buddha Vandana, Tisarana, Panchsheel and more Pali prayers with Hindi and English meaning and audio, plus meditation, Jātaka tales and the Dhammapada. Free.",
   keywords: [
     "Buddhist prayers",
     "Buddha Vandana",
@@ -63,6 +64,8 @@ export const metadata: Metadata = {
     "Metta Sutta",
     "Mangala Sutta",
     "Dhammapada",
+    "Dhammapada in Hindi",
+    "Dhammapada verses with meaning",
     "Pali chanting",
     "Pali prayers with meaning",
     "Buddhist prayer app",
@@ -76,6 +79,8 @@ export const metadata: Metadata = {
     "बौद्ध प्रार्थना",
     "बुद्धं सरणं गच्छामि",
     "जातक कथाएँ",
+    "धम्मपद",
+    "बौद्ध ध्यान",
   ],
   alternates: { canonical: "/" },
   openGraph: {
@@ -87,12 +92,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     alternateLocale: ["hi_IN"],
+    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "WePray: Buddhist prayers in Pali, Hindi and English",
     description:
       "Buddha Vandana, Tisarana, Panchsheel, Metta and more, with meaning and audio. Free and offline.",
+    images: [OG_IMAGE.url],
   },
 };
 
@@ -174,7 +181,15 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What are Jātaka tales?",
-    a: "The Jātakas are stories of the Buddha's earlier lives, 547 of them in the Pali Canon. In each, the Bodhisatta, the one who would become the Buddha, lives as a king, a merchant or an animal and practises a quality like generosity, patience or truthfulness. WePray retells ten of them simply in Hindi and English, each with a painting, narration and its lesson.",
+    a: `The Jātakas are stories of the Buddha's earlier lives, 547 of them in the Pali Canon. In each, the Bodhisatta, the one who would become the Buddha, lives as a king, a merchant or an animal and practises a quality like generosity, patience or truthfulness. WePray retells ${STORIES.length} of them simply in Hindi and English, each with a painting, narration and its lesson.`,
+  },
+  {
+    q: "What is the Dhammapada?",
+    a: `The Dhammapada is one of the best-loved Buddhist scriptures: ${VERSE_COUNT} short verses of the Buddha's teaching in 26 chapters, from the Khuddaka Nikāya of the Pali Canon. Its fifth verse is famous: “Hatred does not cease by hatred; hatred ceases by love.” WePray has every verse in Pali with Hindi and English translation, a short explanation, and the stories from the commentary that tell why the Buddha spoke them.`,
+  },
+  {
+    q: "How do I start Buddhist meditation as a beginner?",
+    a: "Begin with a few minutes of mindful breathing (ānāpānasati): sit comfortably, on a chair if you like, close your eyes and rest your attention on the natural breath, gently returning whenever the mind wanders. WePray guides seven practices, including loving-kindness (mettā) and walking meditation, from 3 to 20 minutes, with a soft bell to begin and end and quiet sounds that keep time while your eyes are closed.",
   },
   {
     q: "Is there an Android app?",
@@ -447,14 +462,19 @@ export default function LandingPage() {
         "@type": "WebSite",
         "@id": `${SITE_URL}/#website`,
         name: "WePray",
+        publisher: { "@id": ORGANIZATION["@id"] },
         url: SITE_URL,
         inLanguage: ["en", "hi"],
         description:
           "Buddhist prayers in Pali with Hindi and English meaning and audio, meditation, Jātaka tales and beginner guides.",
       },
+      ORGANIZATION,
       {
         "@type": "MobileApplication",
         "@id": `${SITE_URL}/#app`,
+        image: `${SITE_URL}${OG_IMAGE.url}`,
+        screenshot: ["today", "session", "dhamma", "jataka", "timer"].map((s) => `${SITE_URL}/landing/screens/${s}.webp`),
+        publisher: { "@id": ORGANIZATION["@id"] },
         name: "WePray",
         applicationCategory: "LifestyleApplication",
         operatingSystem: "Android, Web",

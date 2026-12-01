@@ -20,6 +20,8 @@ const N = 5;
 /** The film's frame (at 24 fps) for each chapter: dawn, sunrise, midday, dusk, night. */
 const CHAPTER_FRAMES = [16, 42, 72, 118, 182];
 const FPS = 24;
+/** On a first visit the light breathes at least this long (ms from page start). */
+const BREATH_MS = 1600;
 
 const ramp = (p: number, a: number, b: number) => Math.min(1, Math.max(0, (p - a) / (b - a)));
 
@@ -225,13 +227,35 @@ export function Journey({ chapters }: { chapters: Chapter[] }) {
     setFilm(!reduce && !wantsLite());
   }, [reduce]);
 
-  // Lift the curtain once the first still is in (never wait more than 4 s).
+  // Open the way in once the first still is in, after at least one breath
+  // on a first visit (none on a return within the session); never wait
+  // more than 4 s.
   useEffect(() => {
+    let still = false;
+    let held = false;
+    const open = () => still && held && setReady(true);
+    let again = false;
+    try {
+      again = sessionStorage.getItem("wp:arrived") === "1";
+      sessionStorage.setItem("wp:arrived", "1");
+    } catch {
+      // Storage blocked: treat as a first visit.
+    }
     const img = new Image();
-    img.onload = img.onerror = () => setReady(true);
+    img.onload = img.onerror = () => {
+      still = true;
+      open();
+    };
     img.src = `${SRC}chapter-1.webp`;
-    const t = setTimeout(() => setReady(true), 4000);
-    return () => clearTimeout(t);
+    const hold = setTimeout(() => {
+      held = true;
+      open();
+    }, again ? 0 : Math.max(0, BREATH_MS - performance.now()));
+    const cap = setTimeout(() => setReady(true), 4000);
+    return () => {
+      clearTimeout(hold);
+      clearTimeout(cap);
+    };
   }, []);
 
   const goTo = (i: number) => {
@@ -284,18 +308,25 @@ export function Journey({ chapters }: { chapters: Chapter[] }) {
         </button>
       </div>
 
-      {/* Curtain while the scenery loads */}
-      <div
-        aria-hidden
-        className={`j-curtain fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#141A33] transition-opacity duration-700 ${ready ? "pointer-events-none opacity-0" : "opacity-100"}`}
-      >
-        <svg viewBox="0 0 120 60" className="w-28" fill="none">
-          <path d="M8 46 L34 22 L46 32 L62 12 L80 34 L92 26 L112 46" stroke="#F7F2E8" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-          <circle cx="78" cy="16" r="7" fill="#D99A38" />
-          <path d="M26 54 Q60 48 94 54" stroke="#87977A" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-        <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.3em] text-[#F7F2E8]/70">
-          Arriving
+      {/* One breath while the scenery loads: a point of light breathes in
+          the dark; when the valley is ready it swells into the dawn sun and
+          a window opens out of it onto the scene ("Loader" in globals.css). */}
+      <div aria-hidden className={`j-curtain fixed inset-0 z-50 bg-[#0B1226] ${ready ? "j-open pointer-events-none" : ""}`}>
+        <div className="absolute left-1/2 top-[45%] -translate-x-1/2 -translate-y-1/2">
+          <div className="j-dawn relative flex h-16 w-16 items-center justify-center">
+            <span className="j-halo absolute rounded-full" />
+            <span className="j-ripple absolute rounded-full" />
+            <span className="j-ripple j-ripple-2 absolute rounded-full" />
+            <span className="j-orb absolute rounded-full" />
+          </div>
+        </div>
+        <p className="j-breath absolute inset-x-0 top-[calc(45%+72px)] grid place-items-center text-[11px] font-semibold uppercase tracking-[0.32em] text-[#F7F2E8]/75">
+          <span className="j-in col-start-1 row-start-1">
+            Breathe in <span lang="hi" className="ml-2 normal-case tracking-normal text-[#E9BE73]/90">साँस लें</span>
+          </span>
+          <span className="j-out col-start-1 row-start-1">
+            Breathe out <span lang="hi" className="ml-2 normal-case tracking-normal text-[#E9BE73]/90">साँस छोड़ें</span>
+          </span>
         </p>
       </div>
     </section>

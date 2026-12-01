@@ -179,7 +179,6 @@ body {
 
 /* ── Landing journey (components/landing/journey) ─────────────────────
    The curtain, text entrance and sound meter; the scroll drives the film in script. */
-.j-curtain { animation: j-curtain-out 0.6s ease 7s forwards; }
 
 @media (prefers-reduced-motion: no-preference) {
   .j-ready .j-enter { animation: j-enter 1.8s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) both; }
@@ -188,6 +187,49 @@ body {
 .j-eq > span { height: 4px; }
 
 @keyframes j-curtain-out { to { opacity: 0; visibility: hidden; } }
+
+/* Loader: one breath. A golden point breathes (4 s: in, then out) with a
+   ripple each breath and the words changing in step; when ready (.j-open)
+   the light swells into the sun and a round window opens from it onto the
+   valley, by growing a hole in the curtain's mask (--hole, animatable via
+   @property). Without JavaScript the curtain still fades after 7 s. */
+@property --hole { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.j-curtain {
+  --hole: -10vmax;
+  -webkit-mask: radial-gradient(circle at 50% 45%, transparent var(--hole), #000 calc(var(--hole) + 10vmax));
+  mask: radial-gradient(circle at 50% 45%, transparent var(--hole), #000 calc(var(--hole) + 10vmax));
+  transition: --hole 1.7s cubic-bezier(0.62, 0, 0.22, 1) 0.25s, opacity 0.5s ease 1.5s, visibility 0s 2s;
+  animation: j-curtain-out 0.6s ease 7s forwards;
+}
+.j-curtain.j-open { --hole: 150vmax; opacity: 0; visibility: hidden; }
+.j-orb {
+  width: 14px; height: 14px;
+  background: radial-gradient(circle, #FFF8E6 0%, #FFE0A0 45%, #F2B85A 100%);
+  box-shadow: 0 0 18px 6px rgba(255, 205, 120, 0.55), 0 0 60px 18px rgba(242, 170, 80, 0.25);
+}
+.j-halo { width: 240px; height: 240px; background: radial-gradient(closest-side, rgba(242, 184, 90, 0.32), rgba(242, 184, 90, 0.08) 55%, transparent); }
+.j-ripple { width: 40px; height: 40px; border: 1px solid rgba(255, 214, 140, 0.55); opacity: 0; }
+.j-dawn, .j-breath { transition: transform 1.6s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.9s ease; }
+.j-open .j-dawn { transform: scale(3.2); opacity: 0; transition-delay: 0s, 0.5s; }
+.j-open .j-breath { opacity: 0; transform: translateY(8px); transition-duration: 0.5s; }
+.j-out { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .j-orb { animation: j-breathe 4s ease-in-out infinite; }
+  .j-halo { animation: j-halo 4s ease-in-out infinite; }
+  .j-ripple { animation: j-ripple 4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite; }
+  .j-ripple-2 { animation-delay: 0.5s; }
+  .j-in { animation: j-word 4s ease-in-out infinite; }
+  .j-out { animation: j-word 4s ease-in-out 2s infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* A plain fade instead of the opening window. */
+  .j-curtain { transition: opacity 0.5s ease, visibility 0s 0.5s; }
+  .j-open.j-curtain { --hole: -10vmax; }
+}
+@keyframes j-breathe { 0%, 100% { transform: scale(0.75); } 50% { transform: scale(1.45); } }
+@keyframes j-halo { 0%, 100% { transform: scale(0.7); opacity: 0.55; } 50% { transform: scale(1.1); opacity: 1; } }
+@keyframes j-ripple { 0% { transform: scale(0.5); opacity: 0; } 10% { opacity: 0.7; } 60%, 100% { transform: scale(3.3); opacity: 0; } }
+@keyframes j-word { 0% { opacity: 0; } 8%, 42% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @keyframes j-enter { from { opacity: 0; translate: 0 var(--rise, 6%); } to { opacity: 1; translate: 0 0; } }
 @keyframes lp-marquee { to { transform: translateX(-50%); } }
 @keyframes j-eq { from { height: 3px; } to { height: 12px; } }

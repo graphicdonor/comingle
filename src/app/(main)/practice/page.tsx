@@ -7,16 +7,24 @@ import { PrayerList } from "@/components/practice/prayer-list";
 import { SessionCardTitle } from "@/components/practice/session-card-title";
 import { T } from "@/lib/i18n/use-t";
 import { OfflineBadge } from "@/components/companion/offline-settings";
+import { breadcrumbs, itemList, pageMeta } from "@/lib/seo";
+import { JsonLd } from "@/components/seo/json-ld";
 
-export const metadata: Metadata = {
-  title: "Prayers — Buddhist prayers in Pali, Hindi and English | WePray",
-  description: "Read traditional Buddhist prayers in Pali with Hindi and English translations: Buddha Vandanā, Tisaraṇa, Pañcasīla, the Triple Gem and Mettā.",
-  alternates: { canonical: "/practice" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "Buddhist Prayers in Pali with Hindi & English Meaning",
+  description: `${PRAYERS.length} traditional Pali prayers with Hindi and English meaning and audio: Buddha Vandanā, Tisaraṇa (Three Refuges), Pañcasīla (Five Precepts), Mettā, Maṅgala Sutta and more, plus morning and evening practice.`,
+  path: "/practice",
+});
 
 export default function PracticePage() {
   return (
     <div className="space-y-7">
+      <JsonLd
+        data={[
+          breadcrumbs([["Prayers", "/practice"]]),
+          itemList("Buddhist prayers in Pali", PRAYERS.map((p) => ({ name: `${p.title.pi} (${p.title.en})`, path: `/practice/${p.slug}` }))),
+        ]}
+      />
       <header>
         <h1 className="text-[28px] font-bold tracking-tight text-[#2A1A1C]"><T k="prayers.title" /></h1>
         <p className="mt-1 text-[15px] text-[#5B5350] leading-relaxed">

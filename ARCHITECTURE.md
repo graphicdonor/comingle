@@ -243,6 +243,13 @@ practice minutes) come from the content, so they stay true.
   whole (~6 MB at 1080p, ~3.5 MB at 720p, both from Gemini's 1080p
   upscale) and played from memory; iOS needs one muted play before it
   will seek. A slow zoom-out across the day adds depth.
+- **Loader ("one breath")**: while the first still loads, a golden point
+  of light breathes in the dark with "Breathe in / साँस लें" and "Breathe
+  out / साँस छोड़ें"; when ready, the light swells into the sun and a round
+  window opens from it onto the valley (a mask hole grown through the
+  `@property --hole`). It stays at least one breath (1.6 s from page
+  start) on a first visit, opens at once on a return in the same session,
+  and never waits more than 4 s. Reduced motion: a still glow and a fade.
 - **Stills** (`public/landing/day/chapter-1…5.webp`, frames from the film)
   crossfade underneath. They show at once while the film downloads, and are
   all there is for reduced motion or data saver.
@@ -387,6 +394,30 @@ animated AI-moderation demo; that was removed with the community features.)
 The Google Play badge in `src/components/landing/get-the-app.tsx` links to
 the listing via `PLAY_STORE_URL`. Icons, favicon and the Apple touch icon
 all come from one artwork via `scripts/make-icons.mjs`.
+
+### Search and sharing (SEO)
+
+Every public page builds its metadata with `pageMeta()` (`src/lib/seo.ts`):
+a keyword-led title plus " | WePray", a description clipped to 158
+characters at a word boundary (what search results show), the canonical
+URL, and an Open Graph / X card with the page's own URL. The root layout
+deliberately sets no `og:url`, so shares of inner pages never point at the
+home page.
+
+- **Share image:** `public/og/wepray.jpg` (1200×630: the valley at dusk,
+  the name, an English and a Hindi line), the default for every page.
+  Jātaka tales and Dhammapada stories with a painting share the painting.
+  The image was laid out in HTML with the site's fonts and captured with
+  Chrome, so the Hindi renders properly.
+- **Structured data** (`<JsonLd>` in `src/components/seo/json-ld.tsx`):
+  BreadcrumbList on every content page; Article for prayers, guides,
+  Jātaka tales, verses and commentary stories; ItemList for list pages; a
+  Book with its 26 Chapters for the Dhammapada. The landing page adds
+  WebSite, Organization, MobileApplication (with screenshots), the prayer
+  list and the FAQ (FAQPage). `/app` is personal and has none.
+- **Sitemap** (`sitemap.ts`): every prayer, guide, tale, chapter, verse and
+  story, with the paintings as image entries. **Robots** keep out the CMS,
+  admin, unsubscribe and the switched-off community pages.
 
 ### Blog (`/blog`)
 
