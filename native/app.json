@@ -2,7 +2,7 @@
   "expo": {
     "name": "WePray",
     "slug": "wepray",
-    "version": "3.1.1",
+    "version": "3.1.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "wepray",
@@ -10,7 +10,7 @@
     "backgroundColor": "#F7F2E8",
     "android": {
       "package": "in.wepray.app",
-      "versionCode": 8,
+      "versionCode": 9,
       "adaptiveIcon": {
         "backgroundColor": "#F2B99D",
         "backgroundImage": "./assets/images/android-icon-background.png",

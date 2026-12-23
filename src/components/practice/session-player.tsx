@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { X, ChevronLeft, ChevronRight, Type } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -11,11 +11,18 @@ import { useWakeLock } from "@/lib/practice/client-hooks";
 import { PostureAnimation } from "@/components/visuals/posture-figure";
 import { PrayerText, ReviewNotice } from "./prayer-text";
 import { ReadingControls } from "./reading-controls";
+import { ListenPanel, useFollowLine } from "./listen-panel";
+import { usePrayerVoice } from "@/lib/practice/use-prayer-voice";
 import { useT } from "@/lib/i18n/use-t";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-/** Distraction-free, one-prayer-at-a-time guided session (PRD §7.6). */
+/**
+ * Distraction-free, one-prayer-at-a-time guided session (PRD §7.6). With
+ * Listen on, each prayer is read aloud (Pali chanted, then its meaning) and
+ * the session moves on to the next prayer by itself, so the whole practice
+ * can be followed hands-free.
+ */
 export function SessionPlayer({ session, prayers }: { session: PracticeSession; prayers: Prayer[] }) {
   const prefs = readingPrefs.use();
   const { t, lang: ui } = useT();
@@ -27,9 +34,30 @@ export function SessionPlayer({ session, prayers }: { session: PracticeSession; 
   const done = step >= prayers.length;
   const prayer = prayers[Math.min(step, prayers.length - 1)];
 
-  useWakeLock(prefs.keepAwake && !done);
+  // Keep listening across prayers: the step that should start reading by
+  // itself, set when moving on while the voice is on.
+  const [resumeAt, setResumeAt] = useState<number | null>(null);
+  const voice = usePrayerVoice(prayer, prefs, {
+    // The hook keeps this callback up to date, so `step` is current.
+    onFinish: () => go(step + 1, true),
+  });
+  const listening = !prayer.audio && voice.status !== "idle";
+  useFollowLine(voice.status === "playing" ? voice.activeLine : null);
+  useWakeLock((prefs.keepAwake && !done) || voice.status === "playing");
 
-  function go(to: number) {
+  // The next prayer starts after a short pause, once its page has settled.
+  const { play } = voice;
+  useEffect(() => {
+    if (resumeAt !== step || done) return;
+    const timer = setTimeout(() => {
+      setResumeAt(null);
+      play();
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [resumeAt, step, done, play]);
+
+  function go(to: number, keepListening = voice.status !== "idle" && to > step) {
+    setResumeAt(keepListening ? to : null);
     setDirection(to > step ? 1 : -1);
     setStep(to);
     setActiveLine(null);
@@ -120,13 +148,16 @@ export function SessionPlayer({ session, prayers }: { session: PracticeSession; 
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#885F19]">{prayer.category[ui]}</p>
                   <h1 className="font-pali text-[28px] font-semibold text-[#3A1418] leading-tight mt-1">{prayer.title.pi}</h1>
                   <p lang={prefs.translation} className="text-sm text-[#5B5350]">{prayer.title[prefs.translation]}</p>
-                  <p className="mt-4 text-xs text-[#6D645D]">{t("session.tapLine")}</p>
+                  <div className="mt-4">
+                    <ListenPanel prayer={prayer} voice={voice} pinTop="top-0" />
+                  </div>
+                  <p className="text-xs text-[#6D645D]">{t("session.tapLine")}</p>
                   <PrayerText
                     prayer={prayer}
                     prefs={prefs}
                     className="mt-5"
-                    activeLine={activeLine}
-                    onLineSelect={(key) => setActiveLine((cur) => (cur === key ? null : key))}
+                    activeLine={listening ? voice.activeLine : activeLine}
+                    onLineSelect={(key) => (listening ? voice.playFromLine(key) : setActiveLine((cur) => (cur === key ? null : key)))}
                   />
                   <div className="mt-8">
                     <ReviewNotice prayer={prayer} prefs={prefs} />

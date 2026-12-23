@@ -82,7 +82,7 @@ function RecordingPlayer({ audio }: { audio: NonNullable<Prayer["audio"]> }) {
 }
 
 /** Line-by-line reading with the device's voice, highlighting the current line. */
-function VoicePlayer({ voice }: { voice: Voice }) {
+function VoicePlayer({ voice, pinTop }: { voice: Voice; pinTop: string }) {
   const { t } = useT();
   if (!voice.isSupported) {
     return (
@@ -95,7 +95,7 @@ function VoicePlayer({ voice }: { voice: Voice }) {
   const active = voice.status !== "idle";
   return (
     // While listening it stays pinned under the header, so pause is always in reach.
-    <div className={cn("rounded-2xl bg-white border border-[#E7DCC8] px-4 py-3 mb-4", active && "sticky top-[3.75rem] z-30 shadow-[0_-8px_0_4px_#F7F2E8,0_8px_24px_-12px_rgba(42,26,28,0.25)]")}>
+    <div className={cn("rounded-2xl bg-white border border-[#E7DCC8] px-4 py-3 mb-4", active && pinTop, active && "sticky z-30 shadow-[0_-8px_0_4px_#F7F2E8,0_8px_24px_-12px_rgba(42,26,28,0.25)]")}>
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -138,8 +138,9 @@ function VoicePlayer({ voice }: { voice: Voice }) {
 }
 
 /** The prayer's audio: its recording if it has one, otherwise follow-along reading. */
-export function ListenPanel({ prayer, voice }: { prayer: Prayer; voice: Voice }) {
-  return prayer.audio ? <RecordingPlayer audio={prayer.audio} /> : <VoicePlayer voice={voice} />;
+/** `pinTop`: where the player pins while listening (below the page header by default). */
+export function ListenPanel({ prayer, voice, pinTop = "top-[3.75rem]" }: { prayer: Prayer; voice: Voice; pinTop?: string }) {
+  return prayer.audio ? <RecordingPlayer audio={prayer.audio} /> : <VoicePlayer voice={voice} pinTop={pinTop} />;
 }
 
 /** Keep the line being read in view. */

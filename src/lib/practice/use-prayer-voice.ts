@@ -155,7 +155,8 @@ function silence() {
   if (supported()) speechSynthesis.cancel();
 }
 
-export function usePrayerVoice(prayer: Prayer, prefs: ReadingPrefs) {
+/** `onFinish`: called when the whole prayer has been read (not when stopped). */
+export function usePrayerVoice(prayer: Prayer, prefs: ReadingPrefs, { onFinish }: { onFinish?: () => void } = {}) {
   const clipsReady = hasVoiceClips(prayer.slug);
   const speechReady = useSyncExternalStore(
     () => () => {},
@@ -183,9 +184,9 @@ export function usePrayerVoice(prayer: Prayer, prefs: ReadingPrefs) {
   // Every utterance carries the token current when it started; ending or
   // cancelling an old one must never advance the new sequence.
   const token = useRef(0);
-  const state = useRef({ segments, speed, loop, hindi, english });
+  const state = useRef({ segments, speed, loop, hindi, english, onFinish });
   useLayoutEffect(() => {
-    state.current = { segments, speed, loop, hindi, english };
+    state.current = { segments, speed, loop, hindi, english, onFinish };
   });
 
   const speakAt = useCallback((start: number) => {
@@ -198,6 +199,7 @@ export function usePrayerVoice(prayer: Prayer, prefs: ReadingPrefs) {
         if (again && segs.length) return go(0);
         setStatus("idle");
         setIndex(0);
+        state.current.onFinish?.();
         return;
       }
       const seg = segs[i];
