@@ -30,6 +30,7 @@ import { PrayerDemo, SectionHeading } from "@/components/landing/companion";
 import { Device } from "@/components/landing/device";
 import { Showcase } from "@/components/landing/showcase";
 import { StoryGallery } from "@/components/landing/story-gallery";
+import { DONATE_URL, SupportCard } from "@/components/landing/support-card";
 import { getVerse, VERSE_COUNT } from "@/lib/learn/dhammapada";
 import { OG_IMAGE, ORGANIZATION } from "@/lib/seo";
 import {
@@ -1004,6 +1005,9 @@ export default function LandingPage() {
               </Reveal>
             </div>
           </section>
+
+          {/* Donations */}
+          <SupportCard />
         </div>
       </main>
 
@@ -1032,6 +1036,9 @@ export default function LandingPage() {
                 {g.title.en}
               </Link>
             ))}
+            <a href={DONATE_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#E9BE73] hover:text-[#F7F2E8]">
+              Support WePray
+            </a>
             <Link href="/privacy" className="hover:text-[#F7F2E8]">
               Privacy
             </Link>
